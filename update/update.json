@@ -1,17 +1,17 @@
 {
-  "versionCode": 158,
-  "versionName": "5.2.10",
-  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.10/Suixing-UNI-V-v5.2.10.apk",
-  "sizeBytes": 39266570,
-  "sha256": "c937305d82c0f3ec6a22de1d3a3d3292862780adad50565c88bccf69e2a104b3",
+  "versionCode": 165,
+  "versionName": "5.2.12",
+  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.12/Suixing-UNI-V-v5.2.12.apk",
+  "sizeBytes": 39280002,
+  "sha256": "717ec0cf150c76ceab47f1360908082f93d667b7120b96f176a9ddbf7d099b3d",
   "pageUrl": "https://github.com/Sunchilly/Suixing-Key/releases",
   "publishedAt": "2026-12-25",
   "notes": [
-    "登录统一为手机号 + 验证码，登录一次即可用车况、控车与蓝牙钥匙",
-    "修复车况页偶发「获取失败」",
-    "申请蓝牙钥匙不再要求二次登录",
-    "近场控车只保留蓝牙可用的 7 个按钮，通道切换收进卡片头部",
-    "蓝牙数字钥匙卡片重新排版，下载按钮移到底部整行",
-    "界面与日志不再显示车机蓝牙地址明文"
+    "座舱气候上移到车况速览之上，进页面即可调温度与风量",
+    "离车落锁改用多信号交叉判定，发动机运行期间不动作",
+    "服务被系统回收后可由闹钟自检、打开应用自愈、开机广播恢复",
+    "上锁失败 60 秒后可重试，不再沉默十分钟",
+    "后台保活改为应用内自助授权，不需要连电脑",
+    "这一版为功能收尾，之后无限期暂停更新"
   ]
 }
