@@ -41,7 +41,7 @@ $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
 
 唯一出处是 `android/app/build.gradle.kts` 的 `versionCode` / `versionName`。
 
-- 无大功能变动不升主次版本，只加修订号（5.2.4 → 5.2.5）。
+- 无大功能变动不升主次版本，只加修订号（5.2.6 → 5.2.7）。
 - `versionCode` 必须严格递增，否则覆盖安装会「版本倒退」被系统拒绝。
 - 应用内「我的」页显示的版本号读的就是这里，改完必须重装确认。
 
@@ -95,7 +95,7 @@ pwsh -File tools\sdd-check.ps1
 ## 6. 真机安装与日志
 
 ```powershell
-adb install -r dist\随行-UNI-V-v5.2.5.apk
+adb install -r dist\随行-UNI-V-v5.2.7.apk
 adb shell am start -n com.changan.carctrl/.ui.NativeMainActivity
 adb logcat -c; adb logcat | Select-String 'sxgl|sxgltf|sxphoto|CarWidget|CarCtrl'
 ```

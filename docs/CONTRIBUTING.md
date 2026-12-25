@@ -11,10 +11,10 @@
 
 ## 分支策略
 
-- `main`：始终对应当前可安装、已签名验证的稳定版本（当前 v5.2.5）。
+- `main`：始终对应当前可安装、已签名验证的稳定版本（当前 v5.2.7）。
 - `feature/native-ui`：Compose + C++ GL 重构线，已合入发布，后续大改版继续在此演进。
 - `feat/*`：功能开发；`fix/*`：缺陷修复；`refactor/*`：整理重构。
-- 仅在真机验证通过的提交打轻量标签，如 `git tag v5.2.5`。
+- 仅在真机验证通过的提交打标签，如 `git tag v5.2.7`；tag 会触发 GitHub Actions 自动出包与发布。
 
 ## 提交信息（Conventional Commits）
 
