@@ -13,7 +13,6 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.util.Log;
 
-import com.changan.carctrl.MainActivity;
 
 /**
  * 车内启动用的“钥匙在线”前台服务：
@@ -149,7 +148,8 @@ public class V2PresenceService extends Service implements V2GattLink.Listener {
             ch.setShowBadge(false);
             ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
         }
-        Intent i = new Intent(this, MainActivity.class);
+        Intent i = new Intent(this, com.changan.carctrl.ui.NativeMainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(this, 0, i,
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
         Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O

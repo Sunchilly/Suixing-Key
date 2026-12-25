@@ -12,7 +12,7 @@ import com.changan.carctrl.key.DigitalKeyRepository;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** 蓝牙控车桥：WebView → ApiBridge.ble* → BleBridge → BleEngine。 */
+/** 蓝牙控车桥：CarApi / ApiBridge.ble* → BleBridge → BleEngine。 */
 public final class BleBridge {
     /** 控车硬超时（秒）：到点无条件打断并返回失败，界面不再一直转圈。 */
     private static final int EXEC_HARD_TIMEOUT_SEC = 30;
@@ -683,7 +683,7 @@ public final class BleBridge {
     /**
      * App 端全自动搜索并绑定车辆：后台线程执行「云端档案候选 → 已学地址池 → 硬件过滤扫描
      * → SELECT AID → 本机数字钥匙双向认证 9000」，认证通过自动写入地址池。
-     * 全程不阻塞 WebView 主线程，也不需要电脑或手动输入 MAC。
+     * 全程在后台线程执行，不需要电脑或手动输入 MAC。
      */
     public static JSONObject startAutoBind(Context context) {
         JSONObject o = new JSONObject();

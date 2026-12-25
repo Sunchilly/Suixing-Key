@@ -76,12 +76,6 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
-        <!-- 启动入口已切到原生 Compose 页；旧 WebView 页保留为普通入口，便于对照与回退 -->
-        <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
-
         <receiver
             android:name=".WidgetProvider"
             android:exported="true"

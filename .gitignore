@@ -20,10 +20,7 @@ gradle/
 .gradle/
 
 # --- 构建期从真源生成的副本（真源在 web/ 与 local/native/） -------------------
-android/app/src/main/assets/index.html
-android/app/src/main/assets/index.html.bak*
 android/app/src/main/assets/3D/
-android/app/src/main/assets/js/three/
 android/app/src/main/libs/
 android/app/src/main/assets/appkeys.json
 android/app/src/main/assets/appkeys.json.bak*

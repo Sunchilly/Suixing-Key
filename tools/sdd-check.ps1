@@ -1,18 +1,19 @@
 # 随行 · SDD 自检脚本（对应 .sdd.yaml 的 checks 段）
 # 用法：pwsh -File tools\sdd-check.ps1
 # 退出码：0 全绿；1 有 FAIL
-# 说明：存量债务走 ratchet（tools\sdd-baseline.json），只允许变少，不允许新增。
+# 说明：界面已全原生（Kotlin + Compose），检查对象从 H5 换到 Compose 令牌；
+#       存量债务走 ratchet（tools\sdd-baseline.json），只允许变少，不允许新增。
 param([switch]$Quiet, [switch]$UpdateBaseline)
 
 $ErrorActionPreference = 'Stop'
 $ROOT = Split-Path -Parent $PSScriptRoot
-$HTML = Join-Path $ROOT 'web\index.html'
+$KT   = Join-Path $ROOT 'android\app\src\main\kotlin'
 $CL   = Join-Path $ROOT 'CHANGELOG.md'
 $DIST = Join-Path $ROOT 'dist'
 $JAVA = Join-Path $ROOT 'android\app\src\main\java'
 $BASE = Join-Path $PSScriptRoot 'sdd-baseline.json'
 
-$baseline = if (Test-Path $BASE) { Get-Content $BASE -Raw | ConvertFrom-Json } else { [pscustomobject]@{ long_lines = 0; inline_styles = 0 } }
+$baseline = if (Test-Path $BASE) { Get-Content $BASE -Raw | ConvertFrom-Json } else { [pscustomobject]@{ long_lines = 0; kt_long_lines = 0 } }
 $fail = 0
 function Ok([string]$name, [string]$detail = '') {
     Write-Host ("  PASS  {0}{1}" -f $name, $(if ($detail) { "  $detail" } else { '' })) -ForegroundColor Green
@@ -23,25 +24,36 @@ function Bad([string]$name, [string]$detail = '') {
 }
 function Section([string]$t) { if (-not $Quiet) { Write-Host "`n[$t]" -ForegroundColor Cyan } }
 
-$text = [System.IO.File]::ReadAllText($HTML)
+$ktFiles = @(Get-ChildItem $KT -Recurse -Filter *.kt)
+function Scan([scriptblock]$pred, [string]$filter = '*.kt') {
+    $hits = @()
+    foreach ($f in $ktFiles) {
+        if ($f.Name -eq 'SxTheme.kt') { continue }   # 令牌定义本身就是字面量，跳过
+        $n = 0
+        foreach ($line in [System.IO.File]::ReadLines($f.FullName)) {
+            $n++
+            if (& $pred $line) { $hits += "$($f.Name):$n" }
+        }
+    }
+    return , $hits
+}
 
 Section 'UI 令牌'
-$badRadius = [regex]::Matches($text, 'border-radius:\s*(\d+)px') | Where-Object {
-    [int]$_.Groups[1].Value -ge 6 -and $_.Groups[1].Value -ne '999'
+# 圆角只能取 SxTokens 里的值，禁止 6/9/10 这类散落数字
+$hardRadius = Scan { param($l) $l -match 'RoundedCornerShape\(\s*\d+\.?\d*\.dp' }
+if ($hardRadius.Count -eq 0) { Ok '圆角只用令牌' } else {
+    Bad '圆角只用令牌' ("$($hardRadius.Count) 处硬编码 -> " + (($hardRadius | Select-Object -First 6) -join ', '))
 }
-if ($badRadius.Count -eq 0) { Ok '圆角只用令牌' } else {
-    Bad '圆角只用令牌' ("$($badRadius.Count) 处 -> " + (($badRadius | ForEach-Object { $_.Value } | Select-Object -Unique -First 6) -join ', '))
+
+# 颜色同理：Compose 里不写 0xFF 十六进制字面量，统一走 SxTokens / MaterialTheme
+$hardColor = Scan { param($l) $l -match 'Color\(0x[0-9A-Fa-f]{8}\)' }
+if ($hardColor.Count -eq 0) { Ok '颜色只用令牌' } else {
+    Bad '颜色只用令牌' ("$($hardColor.Count) 处硬编码 -> " + (($hardColor | Select-Object -First 6) -join ', '))
 }
 
-$badBorder = @(Select-String -Path $HTML -Pattern 'border:\s*1px solid' | Where-Object { $_.Line -notmatch 'transparent' })
-$badBorderCount = $badBorder.Count
-if ($badBorderCount -eq 0) { Ok '描边统一 .5px' } else { Bad '描边统一 .5px' "$badBorderCount 处 1px solid" }
-
-$inline = [regex]::Matches($text, 'style="').Count
-if ($inline -le [int]$baseline.inline_styles) { Ok '内联样式不增加' "当前 $inline（上限 $($baseline.inline_styles)）" }
-else { Bad '内联样式不增加' "当前 $inline > 基线 $($baseline.inline_styles)" }
-
-if ($text -match '\.vital-cards') { Ok '速览单卡结构' } else { Bad '速览单卡结构' '缺少 .vital-cards 容器' }
+# 单卡分层：速览区必须由统一容器承载，不允许页面各画各的
+$pages = Join-Path $KT 'com\changan\carctrl\ui\Pages.kt'
+if ((Test-Path $pages) -and ((Get-Content $pages -Raw) -match 'SxCard')) { Ok '单卡分层结构' } else { Bad '单卡分层结构' '缺少 SxCard 容器' }
 
 Section '版本与记录'
 $clText = if (Test-Path $CL) { [System.IO.File]::ReadAllText($CL) } else { '' }
@@ -74,11 +86,30 @@ if ($long.Count -le [int]$baseline.long_lines) {
     Bad 'Java 单行 ≤140' ("新增超长行，当前 $($long.Count) > 基线 $($baseline.long_lines)： " + (($long | Select-Object -First 5) -join '; '))
 }
 
+$ktLong = @()
+foreach ($f in $ktFiles) {
+    $n = 0
+    foreach ($line in [System.IO.File]::ReadLines($f.FullName)) {
+        $n++
+        if ($line.Length -gt 160) { $ktLong += "$($f.Name):$n($($line.Length))" }
+    }
+}
+if ($ktLong.Count -le [int]$baseline.kt_long_lines) {
+    Ok 'Kotlin 单行 ≤160（存量棘轮）' "当前 $($ktLong.Count) 行超长，基线 $($baseline.kt_long_lines)"
+} else {
+    Bad 'Kotlin 单行 ≤160' ("新增超长行： " + (($ktLong | Select-Object -First 5) -join '; '))
+}
+
 $todo = @(Get-ChildItem $JAVA -Recurse -Filter *.java | Select-String -Pattern 'TODO|FIXME' -CaseSensitive)
 if ($todo.Count -eq 0) { Ok '无 TODO/FIXME 残留' } else { Bad '无 TODO/FIXME 残留' "$($todo.Count) 处" }
 
+# 界面必须是原生：出现 WebView / 网页资源即视为回退
+$web = @(Get-ChildItem (Join-Path $ROOT 'android\app\src\main') -Recurse -Include *.kt,*.java,*.xml -File |
+    Select-String -Pattern 'android\.webkit|WebView')
+if ($web.Count -eq 0) { Ok '界面无 WebView 依赖' } else { Bad '界面无 WebView 依赖' "$($web.Count) 处引用" }
+
 $leak = @()
-foreach ($p in @('local\keys\appkeys.json', 'local\signing\carctrl.jks')) {
+foreach ($p in @('local\keys\appkeys.json', 'local\signing\carctrl.jks', 'android\app\src\main\assets\appkeys.json')) {
     if (Test-Path (Join-Path $ROOT $p)) {
         git -C $ROOT ls-files --error-unmatch $p 2>$null | Out-Null
         if ($LASTEXITCODE -eq 0) { $leak += $p }
@@ -87,7 +118,7 @@ foreach ($p in @('local\keys\appkeys.json', 'local\signing\carctrl.jks')) {
 if ($leak.Count -eq 0) { Ok '密钥/签名未入库' } else { Bad '密钥/签名未入库' ($leak -join ', ') }
 
 if ($UpdateBaseline) {
-    [pscustomobject]@{ long_lines = $long.Count; inline_styles = $inline } | ConvertTo-Json | Set-Content $BASE -Encoding utf8
+    [pscustomobject]@{ long_lines = $long.Count; kt_long_lines = $ktLong.Count } | ConvertTo-Json | Set-Content $BASE -Encoding utf8
     Write-Host "`n已写入基线：$BASE" -ForegroundColor Yellow
 }
 

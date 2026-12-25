@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /**
  * 车况快照：字段口径与 web/index.html 的 numFirst/pickStr 取值顺序保持一致，
- * 避免原生页与 WebView 页读出不同数字。
+ * 避免不同页面读出不同数字。
  */
 data class CarSnapshot(
     val fuelLiters: Double? = null,

@@ -19,7 +19,7 @@
 
 ## 2. 构建
 
-先铺资源（H5 登录页、3D 车型库、原生库、凭证），再编译：
+先铺资源（3D 车型库、原生库、凭证），再编译：
 
 ```powershell
 pwsh -File tools\prepare-assets.ps1

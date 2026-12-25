@@ -6,6 +6,18 @@
 > 每条记录统一四段：改动要点、产物、真机验证、已知边界；只有归档 APK 而无变更留存的版本标注「归档占位」，不臆造内容。
 > 全文件按项目安全红线脱敏：账号与车辆标识、蓝牙 MAC、钥匙材料、应用凭证、控车码、本机路径一律不写入。
 
+## v5.2.8（versionCode 154，登录改原生，彻底去掉 WebView）
+- 登录改成原生 Compose 页（`ui/LoginPage.kt`）：短信验证码与扫码两条路，接口复用 `ApiBridge.dispatch`（`sendCode` / `loginAll` / `qrStart` / `qrPoll` / `qrToken`），登录态与车况、控车、钥匙共用一份，不再经过任何网页；登录成功后主界面各页按 `epoch` 重建取数
+- 删除 WebView 承载：`MainActivity.java`（505 行）、Manifest 里的旧 activity 声明、通知点击跳转改到 `NativeMainActivity`；「我的」页按钮从「扫码登录（跳旧页）」改成「登录（开原生页）」
+- 删除前端资源：`web/index.html`（324 KB）、`web/js/three/{three.min,GLTFLoader,OrbitControls,meshopt_decoder}.js`、`web/server.js`（本地调试服务）、`web/3D/thumbs/`；`tools/prepare-assets.ps1` 不再铺 H5 与 js，只铺 3D 车型库、原生库与应用凭证
+- 仓库语言构成随之外科手术式收缩：HTML（23.9%）与 JavaScript（11.6%）归零，只剩 Kotlin（界面）、Java（业务桥与 BLE/云端）、C++/C（GL 内核与 libwebp）
+- 清掉分析残留命名：`DigitalKeyMaterial$$ExternalSyntheticBackport0` 换成正常工具类 `key/StrJoin.java`（等价 `String.join`），删除零引用的 `key/KeyDump.java`
+- 删除 11 个零引用 drawable（`wg_btn_green/off/pink/purple`、`wg_circle_blue/green/orange/pink/purple`、`wg_btn_info`、`wg_gloss`）；车机功能码资料从 `web/reference/` 移到 `docs/reference/`
+- 代码与注释同步去 WebView 表述：`ApiBridge`、`BleBridge`、`CarApi`、`CarData` 全部改为「调用方 → dispatch / 桥 → 引擎」的口径
+- 产物：`dist/随行-UNI-V-v5.2.8.apk`，GitHub Release 资产 `Suixing-UNI-V-v5.2.8.apk`
+- 真机已验证（192.168.1.13:39513）：覆盖安装后车况页（3D 车模、车牌、油量续航、车况速览）与「我的」正常；「重新登录」打开原生登录页；扫码页实测 `QrLogin: generate http=200 qid=… imgLen=1156`，二维码正常渲染并可刷新；「关闭」回到主界面无残留
+- 已知边界：短信登录要真实下发验证码才能走到 `loginAll` 成功分支，本轮只验到发码前的界面与参数校验；扫码登录要另一台设备上的引力域扫码确认，未在自动化里走完
+
 ## v5.2.7（versionCode 153，自动打包发布 + 更新源加固）
 - GitHub Actions 自动打包发布：`.github/workflows/android-release.yml`，打 tag（`v5.2.7` 形式）或在 Actions 页面手动 Run workflow，即在云端完成「装 SDK/NDK/CMake → 还原签名材料 → 资源准备 → 编译 Release → 创建 Release 并上传 APK → 回填 `update/update.json` 并提交」
 - 证书不上传但参与云端签名：`KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD / APPKEYS_JSON` 四个仓库 Secrets 保存签名材料与应用凭证，构建时解码到 runner 的 `local/signing/`，签名后 `if: always()` 清理；workflow 只由 tag 与手动触发，不接受 fork PR 触发，日志里不 echo 任何口令

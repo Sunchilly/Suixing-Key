@@ -230,17 +230,17 @@ fun StatusPage(onCredit: () -> Unit = {}) {
             Row(
                 Modifier.align(Alignment.TopStart).padding(14.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(if (dark) Color(0x33FFFFFF) else Color(0x2E0B0E14))
+                    .background(if (dark) SxTokens.glassFillDark else SxTokens.glassFillLight)
                     .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     model.name, fontSize = 11.5.sp, fontWeight = FontWeight.Medium,
-                    color = if (dark) Color(0xFFF2F5F9) else Color(0xFF14181F)
+                    color = if (dark) SxTokens.glassLabelDark else SxTokens.glassLabelLight
                 )
                 Text(
                     "  ·  ${model.powerLabel}", fontSize = 10.sp,
-                    color = if (dark) Color(0xB3F2F5F9) else Color(0x99141F32)
+                    color = if (dark) SxTokens.glassSubDark else SxTokens.glassSubLight
                 )
             }
 
@@ -357,14 +357,14 @@ fun StatusPage(onCredit: () -> Unit = {}) {
                                     Modifier.size(6.dp)
                                         .clip(androidx.compose.foundation.shape.CircleShape)
                                         .background(
-                                            if (s?.chargeOn == true) Color(0xFF17B26A)
+                                            if (s?.chargeOn == true) SxTokens.charge
                                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                         )
                                 )
                                 Spacer(Modifier.size(7.dp))
                                 Text(
                                     chgLine, fontSize = 11.sp,
-                                    color = if (s?.chargeOn == true) Color(0xFF17B26A)
+                                    color = if (s?.chargeOn == true) SxTokens.charge
                                     else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -544,7 +544,7 @@ private fun AirStepper(label: String, value: String, onMinus: () -> Unit, onPlus
 private fun StepBtn(symbol: String, onClick: () -> Unit) {
     Box(
         Modifier.size(30.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(SxTokens.radiusMicro))
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
             .clickable { onClick() },
         contentAlignment = Alignment.Center
@@ -559,7 +559,7 @@ private fun StepBtn(symbol: String, onClick: () -> Unit) {
 private fun AirModeTile(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(SxTokens.radiusMicro))
             .background(
                 if (selected) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
@@ -1047,7 +1047,7 @@ private fun PhotoAlbum(ctx: Context, onClose: () -> Unit) {
             text = {
                 NetImage(
                     listOf(photoFull(o), o.optString("thumbnail", "")).filter { it.isNotEmpty() }.distinct(),
-                    Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(10.dp))
+                    Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(SxTokens.radiusSmall))
                 )
             },
             confirmButton = { TextButton(onClick = { full = null }) { Text("返回列表") } }
@@ -1069,8 +1069,8 @@ private fun PhotoCell(o: JSONObject, modifier: Modifier, onClick: (JSONObject) -
             fontSize = 9.5.sp, color = Color.White,
             modifier = Modifier.align(Alignment.BottomStart)
                 .padding(5.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Color(0x66000000))
+                .clip(RoundedCornerShape(SxTokens.radiusMicro))
+                .background(SxTokens.scrim)
                 .padding(horizontal = 6.dp, vertical = 2.dp)
         )
     }
@@ -1091,7 +1091,7 @@ private fun PhotoSlot(modifier: Modifier) {
 private fun AlbumTab(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(SxTokens.radiusSmall))
             .background(
                 if (selected) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -1295,7 +1295,7 @@ private fun chkLabel(s: String): String = when (s.lowercase()) {
 @Composable
 private fun chkColor(s: String): Color = when (s.lowercase()) {
     "fault", "error" -> SxTokens.statusAccent
-    "risk", "warning" -> Color(0xFFE0A100)
+    "risk", "warning" -> SxTokens.warn
     "normal" -> SxTokens.ok
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
@@ -1346,7 +1346,7 @@ fun MaintPage() {
                 Spacer(Modifier.height(10.dp))
                 Row(Modifier.fillMaxWidth()) {
                     SxMetric("正常", (jnum(res, "normalCount")?.toInt() ?: 0).toString(), Modifier.weight(1f), SxTokens.ok)
-                    SxMetric("风险", (jnum(res, "riskCount")?.toInt() ?: 0).toString(), Modifier.weight(1f), Color(0xFFE0A100))
+                    SxMetric("风险", (jnum(res, "riskCount")?.toInt() ?: 0).toString(), Modifier.weight(1f), SxTokens.warn)
                     SxMetric("故障", (jnum(res, "faultCount")?.toInt() ?: 0).toString(), Modifier.weight(1f), SxTokens.statusAccent)
                 }
             }
@@ -1417,7 +1417,7 @@ fun MaintPage() {
                             (if (urgent) "紧急 · " else "") + (pct?.let { "${Math.round(it)}%" } ?: "--"),
                             fontSize = 12.sp,
                             color = if (urgent) SxTokens.statusAccent
-                            else if ((pct ?: 100.0) <= 20) Color(0xFFE0A100)
+                            else if ((pct ?: 100.0) <= 20) SxTokens.warn
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1495,7 +1495,7 @@ fun MaintPage() {
 /* ============================ 我的 ============================ */
 
 @Composable
-fun MinePage(onOpenLegacy: () -> Unit) {
+fun MinePage(onOpenLogin: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var info by remember { mutableStateOf<JSONObject?>(null) }
@@ -1524,11 +1524,11 @@ fun MinePage(onOpenLegacy: () -> Unit) {
                     )
                     Text(
                         if (logged) "uid：" + jstr(info, "uid").ifEmpty { "—" }
-                        else "扫码登录后可读取车况与控车",
+                        else "登录后可读取车况、控车与钥匙",
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                SxChip(if (logged) "重新登录" else "扫码登录") { onOpenLegacy() }
+                SxChip(if (logged) "重新登录" else "登录") { onOpenLogin() }
             }
         }
 

@@ -1,15 +1,15 @@
 {
-  "versionCode": 153,
-  "versionName": "5.2.7",
-  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.7/Suixing-UNI-V-v5.2.7.apk",
-  "sizeBytes": 46238952,
-  "sha256": "72658c484386a514632729b1d1df3497531d0a84f46440089c8d78edd11e8e7d",
+  "versionCode": 154,
+  "versionName": "5.2.8",
+  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.8/Suixing-UNI-V-v5.2.8.apk",
+  "sizeBytes": 0,
+  "sha256": "",
   "pageUrl": "https://github.com/Sunchilly/Suixing-Key/releases",
   "publishedAt": "2026-12-25",
   "notes": [
-    "自动打包发布：打 tag 即由 GitHub Actions 用维护者证书签名出包、建 Release、回填更新清单",
-    "更新清单四源取最新，jsDelivr 缓存滞后也不会漏版本",
-    "安装包直连超时自动改走加速镜像重试",
-    "签名口令从源码移到本地属性文件与环境变量"
+    "登录改成原生页面：短信验证码与扫码都在 App 内完成，不再有网页壳",
+    "彻底移除 WebView 与前端 HTML/JS 资源",
+    "清理零引用代码、解析残留命名与冗余图标",
+    "更新清单四源取最新，安装包下载自动走镜像"
   ]
 }

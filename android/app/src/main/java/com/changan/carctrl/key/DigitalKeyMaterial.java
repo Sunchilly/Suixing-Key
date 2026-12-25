@@ -73,7 +73,7 @@ public final class DigitalKeyMaterial {
     }
 
     public String toChanVk1() {
-        return PREFIX + Base64.encodeToString(DigitalKeyMaterial$$ExternalSyntheticBackport0.m("|", new CharSequence[]{this.wrapKey, this.privateKey, this.kcom, String.valueOf(this.krIndex), this.discoveryValue, this.serialNumber, this.personId, this.cyWallId, this.certificate}).getBytes(StandardCharsets.UTF_8), 2);
+        return PREFIX + Base64.encodeToString(StrJoin.of("|", this.wrapKey, this.privateKey, this.kcom, String.valueOf(this.krIndex), this.discoveryValue, this.serialNumber, this.personId, this.cyWallId, this.certificate).getBytes(StandardCharsets.UTF_8), 2);
     }
 
     public String maskedSummary() {

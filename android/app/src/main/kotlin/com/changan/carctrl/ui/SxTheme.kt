@@ -40,6 +40,17 @@ object SxTokens {
     val brandDark = Color(0xFF4DA3FF)
     val statusAccent = Color(0xFFF2663D)
     val ok = Color(0xFF1FA855)
+    val charge = Color(0xFF17B26A)          // 充电中
+    val warn = Color(0xFFE0A100)            // 提醒/风险
+    val bleAccent = Color(0xFF0FA9C9)       // 蓝牙通道
+    val bleAccentSoft = Color(0x1F0FA9C9)
+    val scrim = Color(0x66000000)           // 图片/浮层遮罩
+    val glassFillDark = Color(0x33FFFFFF)   // 车模悬浮胶囊（深色主题）
+    val glassFillLight = Color(0x2E0B0E14)
+    val glassLabelDark = Color(0xFFF2F5F9)
+    val glassLabelLight = Color(0xFF14181F)
+    val glassSubDark = Color(0xB3F2F5F9)
+    val glassSubLight = Color(0x99141F32)
 
     val lightBg = Color(0xFFF2F4F8)
     val lightSurface = Color(0xFFFFFFFF)

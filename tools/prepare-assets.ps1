@@ -26,11 +26,7 @@ New-Dir (Join-Path $assets 'js')
 New-Dir (Join-Path $assets '3D')
 New-Dir $libs
 
-# H5 登录页与前端资源
-Copy-Item -LiteralPath (Join-Path $root 'web/index.html') -Destination (Join-Path $assets 'index.html') -Force
-$jsCount = Copy-All (Join-Path $root 'web/js') (Join-Path $assets 'js')
-
-# 3D 车型库（只取 glb，缩略图不参与打包）
+# 3D 车型库（只取 glb，界面按 VIN 自动选型；缩略图不参与打包）
 $glb = Get-ChildItem -LiteralPath (Join-Path $root 'web/3D') -Filter *.glb -File -ErrorAction SilentlyContinue
 if ($glb) { $glb | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $assets '3D') -Force } }
 
@@ -62,6 +58,6 @@ if ($env:SX_APPKEYS_JSON) {
 }
 
 $hasKeys = Test-Path (Join-Path $assets 'appkeys.json')
-Write-Host ("prepare-assets: glb={0} js={1} libs={2} native-assets={3} appkeys={4}{5}" -f `
-    ($(if ($glb) { $glb.Count } else { 0 })), $jsCount, $libCount, $nrCount, `
+Write-Host ("prepare-assets: glb={0} libs={1} native-assets={2} appkeys={3}{4}" -f `
+    ($(if ($glb) { $glb.Count } else { 0 })), $libCount, $nrCount, `
     ($(if ($hasKeys) { 'present' } else { 'missing' })), ($(if ($injected) { '(injected)' } else { '' })))

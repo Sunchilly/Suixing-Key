@@ -35,7 +35,7 @@ import javax.crypto.spec.PSource;
 
 /**
  * 应用服务接口层。
- * 前端 fetch('/api/xxx', JSON) -> WebView 拦截 -> dispatch(name, json) -> 返回 JSON 字符串。
+ * 调用方传动作名与参数，dispatch(name, json) 返回 JSON 字符串。
  * 仅供本人车辆自用。
  */
 public class ApiBridge {

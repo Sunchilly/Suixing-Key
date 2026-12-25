@@ -85,6 +85,8 @@ fun SxApp() {
     var current by remember { mutableStateOf("status") }
     var ctrlMode by remember { mutableStateOf("cloud") }
     var updInfo by remember { mutableStateOf<SxUpdater.Info?>(null) }
+    var showLogin by remember { mutableStateOf(false) }
+    var epoch by remember { mutableStateOf(0) }          // 登录态变化后强制刷新页面数据
 
     LaunchedEffect(Unit) {
         ctrlMode = jstr(CarApi.bleStatus(ctx), "ctrlMode").ifEmpty { "cloud" }
@@ -115,6 +117,19 @@ fun SxApp() {
         toast(ctx, if (m == "ble") "已切到蓝牙通道" else "已切到云端通道")
     }
 
+    // 登录页：全屏覆盖，登录成功回到主界面并让各页重新取数
+    if (showLogin) {
+        LoginPage(
+            onClose = { showLogin = false },
+            onLoggedIn = {
+                showLogin = false
+                epoch += 1
+                toast(ctx, "已登录")
+            }
+        )
+        return
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -140,18 +155,14 @@ fun SxApp() {
                 .padding(horizontal = 16.dp)
         ) {
             Box(Modifier.fillMaxSize()) {
-                when (current) {
-                    "status" -> StatusPage(onCredit = { current = "me" })
-                    "control" -> ControlPage(ctrlMode)
-                    "trace" -> TracePage()
-                    "maint" -> MaintPage()
-                    else -> MinePage(onOpenLegacy = {
-                        // 扫码登录/钥匙通道仍在 WebView 页，这里直接带过去，登录后返回原生页即可
-                        ctx.startActivity(
-                            Intent(ctx, com.changan.carctrl.MainActivity::class.java)
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    })
+                androidx.compose.runtime.key(epoch) {
+                    when (current) {
+                        "status" -> StatusPage(onCredit = { current = "me" })
+                        "control" -> ControlPage(ctrlMode)
+                        "trace" -> TracePage()
+                        "maint" -> MaintPage()
+                        else -> MinePage(onOpenLogin = { showLogin = true })
+                    }
                 }
             }
         }
@@ -293,7 +304,7 @@ private fun ChannelPill(mode: String, onToggle: () -> Unit) {
         Modifier
             .clip(CircleShape)
             .background(
-                if (ble) Color(0x1F0FA9C9) else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                if (ble) SxTokens.bleAccentSoft else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
             )
             .clickable { onToggle() }
             .padding(horizontal = 11.dp, vertical = 7.dp),
@@ -301,13 +312,13 @@ private fun ChannelPill(mode: String, onToggle: () -> Unit) {
     ) {
         Box(
             Modifier.size(6.dp).clip(CircleShape)
-                .background(if (ble) Color(0xFF0FA9C9) else SxTokens.brand)
+                .background(if (ble) SxTokens.bleAccent else SxTokens.brand)
         )
         Spacer(Modifier.size(6.dp))
         Text(
             if (ble) "蓝牙" else "云端",
             fontSize = 11.sp, fontWeight = FontWeight.Medium,
-            color = if (ble) Color(0xFF0FA9C9) else SxTokens.brand
+            color = if (ble) SxTokens.bleAccent else SxTokens.brand
         )
         Text(" ⇄", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

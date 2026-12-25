@@ -5,7 +5,7 @@ import com.changan.carctrl.ApiBridge
 import org.json.JSONObject
 
 /**
- * 业务桥：Compose 页统一走这里，底层仍是 ApiBridge.dispatch（与 WebView 版同一套接口），
+ * 业务桥：Compose 页统一走这里，底层是 ApiBridge.dispatch（与蓝牙、钥匙同一套接口），
  * 不另开网络通道，保证两版读数/控车结果一致。
  */
 object CarApi {

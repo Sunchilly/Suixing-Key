@@ -58,7 +58,7 @@
 | `android/app/src/main/java/` | 云端业务、BLE 数字钥匙、小组件 | ✅ |
 | `android/app/src/main/res/` | 布局、drawable、主题、四套小组件资源 | ✅ |
 | `android/app/build.gradle.kts` | 版本号唯一出处 | ✅ |
-| `web/index.html` | 早期 H5 原型（仅留档，App 界面为原生 Compose） | ✅ |
+| `web/3D/` | 3D 车型库（glb，按 VIN 自动选型） | ✅ |
 | `web/3D/*.glb` | 10 款车型模型 | ✅ |
 | `web/API.md` | 云端接口与认证说明（路径、认证、字段全公开，凭证除外） | ✅ |
 | `update/update.json` | 应用内更新的版本清单（公开可读，发布时按产物回填） | ✅ |
