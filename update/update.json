@@ -1,16 +1,17 @@
 {
-  "versionCode": 157,
-  "versionName": "5.2.11",
-  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.11/Suixing-UNI-V-v5.2.11.apk",
-  "sizeBytes": 39271790,
-  "sha256": "3e7017bc58a38e472637dd88ce96aa1fae4ac4312698a2e3202bca5bb911d9e1",
+  "versionCode": 158,
+  "versionName": "5.2.10",
+  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.10/Suixing-UNI-V-v5.2.10.apk",
+  "sizeBytes": 39266170,
+  "sha256": "ff28f8e4db1cb91e8ebf0f276c6aa52c8568a9ae64e29180429cfa8f680349f2",
   "pageUrl": "https://github.com/Sunchilly/Suixing-Key/releases",
   "publishedAt": "2026-12-25",
   "notes": [
-    "桌面小组件点击直达控车，点卡片空白只刷新车况，不再跳应用",
-    "小组件新增 15 分钟心跳，待机与杀进程后也会按时刷新数据",
-    "登录页重做：明确提示使用引力域注册号码，新增协议勾选",
-    "应用内新增用户协议与免责声明，仓库补 MIT 许可与免责说明",
-    "开启代码压缩与资源收缩，安装包从 43.8MB 降到 37.4MB"
+    "登录统一为手机号 + 验证码，登录一次即可用车况、控车与蓝牙钥匙",
+    "修复车况页偶发「获取失败」",
+    "申请蓝牙钥匙不再要求二次登录",
+    "近场控车只保留蓝牙可用的 7 个按钮，通道切换收进卡片头部",
+    "蓝牙数字钥匙卡片重新排版，下载按钮移到底部整行",
+    "界面与日志不再显示车机蓝牙地址明文"
   ]
 }
