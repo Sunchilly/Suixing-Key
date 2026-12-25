@@ -56,6 +56,11 @@ jobs:
         with:
           gradle-version: ${{ env.GRADLE_VERSION }}
 
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'cmdline-tools;latest'
+
       - name: 安装 Android SDK 组件
         run: |
           set -e
