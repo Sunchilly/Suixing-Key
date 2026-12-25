@@ -60,18 +60,18 @@ public final class BeaconMeasureReceiver extends BroadcastReceiver {
         }
         if ("cloudprobe".equals(intent.getStringExtra("mode"))) {
             Log.i(TAG, "触发云端 MAC 探测");
-            new Thread(() -> {
+            com.changan.carctrl.SxTask.run("carctrl-cloud-probe", () -> {
                 try {
                     com.changan.carctrl.ApiBridge api = new com.changan.carctrl.ApiBridge(app);
                     Log.i(TAG, "cloudBleProbe=" + api.cloudBleProbe().toString());
                 } catch (Throwable t) {
                     Log.i(TAG, "云端 MAC 探测异常 " + t);
                 }
-            }, "carctrl-cloud-probe").start();
+            });
             return;
         }
         final String mac = intent.getStringExtra("mac");
-        new Thread(() -> {
+        com.changan.carctrl.SxTask.run("carctrl-beacon-measure", () -> {
             try {
                 BleScanner.sampleVehicleBroadcast(app, durMs, msg -> Log.i(TAG, msg));
                 if (mac != null && BleScanner.isValidMac(mac)) {
@@ -80,6 +80,6 @@ public final class BeaconMeasureReceiver extends BroadcastReceiver {
             } catch (Throwable t) {
                 Log.i(TAG, "采样异常 " + t);
             }
-        }, "carctrl-beacon-measure").start();
+        });
     }
 }

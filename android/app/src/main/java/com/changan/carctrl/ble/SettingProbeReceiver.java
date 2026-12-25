@@ -35,7 +35,7 @@ public class SettingProbeReceiver extends BroadcastReceiver {
             return;
         }
         Log.i(TAG, "收到探测指令，转入后台执行");
-        new Thread(new Runnable() {
+        com.changan.carctrl.SxTask.run("setting-probe", new Runnable() {
             @Override
             public void run() {
                 try {
@@ -49,6 +49,6 @@ public class SettingProbeReceiver extends BroadcastReceiver {
                     Log.w(TAG, "探测异常: " + t);
                 }
             }
-        }, "setting-probe").start();
+        });
     }
 }

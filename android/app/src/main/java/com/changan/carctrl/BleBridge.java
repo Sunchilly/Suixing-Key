@@ -708,7 +708,7 @@ public final class BleBridge {
             autoBindRunning = true;
             autoBindNote = "正在自动搜索附近车辆…";
             final Context app = context.getApplicationContext();
-            new Thread(() -> {
+            SxTask.run("carctrl-autobind", () -> {
                 try {
                     // 地址池为空时先尝试从本账号云端车辆/钥匙接口获取车机 MAC（不读其他应用私有数据）。
                     // 云端候选只登记为直连目标，仍须经 SELECT AID + 0x9000 双向认证才能正式入池。
@@ -739,7 +739,7 @@ public final class BleBridge {
                 } finally {
                     autoBindRunning = false;
                 }
-            }, "carctrl-autobind").start();
+            });
             o.put("ok", true).put("running", true).put("msg", "已开始自动搜索并绑定车辆");
         } catch (Throwable t) {
             autoBindRunning = false;

@@ -579,7 +579,7 @@ public final class NearUnlockService extends Service {
         lastReprovisionAt = now;
         final Context app = getApplicationContext();
         appendLinkEvent("车机拒绝认证，尝试重新下发数字钥匙");
-        new Thread(() -> {
+        com.changan.carctrl.SxTask.run("carctrl-key-recover", () -> {
             try {
                 org.json.JSONObject r = BleBridge.ensureKey(app, true);
                 boolean ok = r != null && r.optBoolean("ok");
@@ -587,7 +587,7 @@ public final class NearUnlockService extends Service {
             } catch (Throwable t) {
                 appendLinkEvent("钥匙重新下发异常 " + t);
             }
-        }, "carctrl-key-recover").start();
+        });
     }
 
     /**

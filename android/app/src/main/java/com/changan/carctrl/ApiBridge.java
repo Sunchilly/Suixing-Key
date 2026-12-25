@@ -1354,15 +1354,14 @@ public class ApiBridge {
             .put("carId", p.optString("carId", carId()))
             .put("token", token()));
         final JSONObject[] holder = new JSONObject[2];
-        Thread t = new Thread(new Runnable() {
+        java.util.concurrent.Future<?> t = SxTask.run("ApiBridge", new Runnable() {
             @Override public void run() {
                 try { holder[1] = request(BASE + "/appserver/api/carcheck/getCheckList", "POST", f); }
                 catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
             }
         });
-        t.start();
         JSONObject result = request(BASE + "/appserver/api/carcheck/getCheckResult", "POST", f);
-        try { t.join(26000); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
+        try { t.get(26, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
         JSONObject list = holder[1] == null ? new JSONObject() : holder[1];
         JSONObject out = new JSONObject();
         out.put("code", result.opt("code"));

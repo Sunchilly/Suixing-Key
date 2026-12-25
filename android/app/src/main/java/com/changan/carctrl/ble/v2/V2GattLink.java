@@ -1,6 +1,7 @@
 package com.changan.carctrl.ble.v2;
 
 import com.changan.carctrl.SxLog;
+import com.changan.carctrl.SxTask;
 
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothAdapter;
@@ -287,7 +288,7 @@ public final class V2GattLink {
 
     private void startHeartbeat() {
         if (heartbeat != null) return;
-        heartbeat = new Thread(() -> {
+        heartbeat = SxTask.daemon("v2-heartbeat", () -> {
             int offline = 0;
             while (!closing && authenticated) {
                 try {
@@ -312,8 +313,7 @@ public final class V2GattLink {
                     break;
                 }
             }
-        }, "v2-heartbeat");
-        heartbeat.setDaemon(true);
+        });
         heartbeat.start();
     }
 
