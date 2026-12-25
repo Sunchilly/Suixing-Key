@@ -31,7 +31,6 @@ public final class SxLog {
         } catch (Throwable ignored) {
             // 读不到设置就按关闭处理
         }
-        verbose = true; // TEMP-DIAG 仅本轮排查调试
     }
 
     public static void setVerbose(boolean on) {
