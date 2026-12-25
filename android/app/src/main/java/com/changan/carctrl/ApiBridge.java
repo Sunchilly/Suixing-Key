@@ -7,11 +7,8 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -161,37 +158,25 @@ public class ApiBridge {
 
     /** 带附加请求头的重载（智能维保 m.iov 接口需要 X-VCS-User-Token / vcs-app-id / Request-Id） */
     private JSONObject request(String url, String method, String body, String[][] extra) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setRequestMethod(method);
-        conn.setConnectTimeout(netTimeoutMs);
-        conn.setReadTimeout(netTimeoutMs);
-        for (int i = 0; i < HEAD_KEYS.length; i++) conn.setRequestProperty(HEAD_KEYS[i], HEAD_VALS[i]);
-        if (extra != null) for (String[] kv : extra) conn.setRequestProperty(kv[0], kv[1]);
-        if (body != null) {
-            conn.setDoOutput(true);
-            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-            byte[] b = body.getBytes(StandardCharsets.UTF_8);
-            conn.setRequestProperty("Content-Length", String.valueOf(b.length));
-            OutputStream os = conn.getOutputStream();
-            os.write(b); os.flush(); os.close();
-        }
-        int code = conn.getResponseCode();
-        InputStream in = code >= 200 && code < 400 ? conn.getInputStream() : conn.getErrorStream();
-        String data = "";
-        if (in != null) {
-            BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = br.readLine()) != null) sb.append(line);
-            br.close();
-            data = sb.toString();
-        }
-        conn.disconnect();
+        byte[] payload = body == null ? null : body.getBytes(StandardCharsets.UTF_8);
+        Http.Res res = Http.send(url, method,
+                payload == null ? null : "application/x-www-form-urlencoded",
+                payload, headersWith(extra), netTimeoutMs);
         try {
-            return new JSONObject(data);
+            return new JSONObject(res.body);
         } catch (Exception e) {
-            return new JSONObject().put("raw", data);
+            return new JSONObject().put("raw", res.body);
         }
+    }
+
+    /** 公共请求头 + 调用点附加头，合成一份交给 {@link Http}。 */
+    private String[][] headersWith(String[][] extra) {
+        int base = HEAD_KEYS.length;
+        int n = base + (extra == null ? 0 : extra.length);
+        String[][] all = new String[n][];
+        for (int i = 0; i < base; i++) all[i] = new String[]{HEAD_KEYS[i], HEAD_VALS[i]};
+        if (extra != null) System.arraycopy(extra, 0, all, base, extra.length);
+        return all;
     }
 
     /**
@@ -228,36 +213,17 @@ public class ApiBridge {
         for (byte b : md) hex.append(String.format("%02X", b & 0xff));
         String sign = hex.toString();
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(OSTSP + path).openConnection();
-        conn.setRequestMethod("POST");
-        conn.setConnectTimeout(netTimeoutMs);
-        conn.setReadTimeout(netTimeoutMs);
-        for (int i = 0; i < HEAD_KEYS.length; i++) conn.setRequestProperty(HEAD_KEYS[i], HEAD_VALS[i]);
-        conn.setRequestProperty("timestamp", String.valueOf(ts));
-        conn.setRequestProperty("nonce", nonce.toString());
-        conn.setRequestProperty("appid", kAppId);
-        conn.setRequestProperty("clientId", clientId);
-        conn.setRequestProperty("sign", sign);
-        conn.setRequestProperty("Content-Type", "application/json");
-        byte[] body = data.toString().getBytes(StandardCharsets.UTF_8);
-        conn.setDoOutput(true);
-        conn.setRequestProperty("Content-Length", String.valueOf(body.length));
-        OutputStream os = conn.getOutputStream();
-        os.write(body); os.flush(); os.close();
-        int code = conn.getResponseCode();
-        InputStream in = code >= 200 && code < 400 ? conn.getInputStream() : conn.getErrorStream();
-        String res = "";
-        if (in != null) {
-            BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = br.readLine()) != null) sb.append(line);
-            br.close();
-            res = sb.toString();
-        }
-        conn.disconnect();
-        try { return new JSONObject(res); }
-        catch (Exception e) { return new JSONObject().put("raw", res); }
+        String[][] hs = headersWith(new String[][]{
+                {"timestamp", String.valueOf(ts)},
+                {"nonce", nonce.toString()},
+                {"appid", kAppId},
+                {"clientId", clientId},
+                {"sign", sign},
+        });
+        Http.Res res = Http.send(OSTSP + path, "POST", "application/json",
+                data.toString().getBytes(StandardCharsets.UTF_8), hs, netTimeoutMs);
+        try { return new JSONObject(res.body); }
+        catch (Exception e) { return new JSONObject().put("raw", res.body); }
     }
 
     // ---------- RSA-OAEP(SHA-256, MGF1-SHA256) ----------
