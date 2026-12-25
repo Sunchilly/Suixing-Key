@@ -1,0 +1,16 @@
+{
+  "versionCode": 152,
+  "versionName": "5.2.6",
+  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.6/Suixing-UNI-V-v5.2.6.apk",
+  "sizeBytes": 46105816,
+  "sha256": "6b9e31fb2968ec22d55f078ba53a4c8ce2cb143fc0daacc6d840c77386778a36",
+  "pageUrl": "https://github.com/Sunchilly/Suixing-Key/releases",
+  "publishedAt": "2026-12-25",
+  "notes": [
+    "应用内更新：检查新版本、下载安装包、校验后直接拉起系统安装器",
+    "「我的 → 关于」新增检查更新入口，启动时自动静默检查（六小时内只查一次）",
+    "小组件内容垂直居中、图标与文字整体下移，六键布局留白对称",
+    "3D 车模只保留车头车牌、水平视角限位、后视镜随锁车状态折合",
+    "远程相册多页聚合，标题显示已扫描条数"
+  ]
+}

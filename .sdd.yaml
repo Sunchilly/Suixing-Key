@@ -1,0 +1,109 @@
+# 随行（com.changan.carctrl）· SDD 规范
+# 用法：改代码前先读本文件；提交前跑 pwsh -File tools\sdd-check.ps1
+# 原则：规则必须可执行、可判定，不写“保持清晰优雅”这类不可校验的话。
+
+project:
+  name: 随行 · 蓝牙数字钥匙
+  package: com.changan.carctrl
+  target_vehicle: 长安 UNI-V 2023款 1.5T 尊贵版（VIN LS5A2DKE7PA334400）
+  repos:
+    root: C:\Users\Administrator\WorkBuddy\Suixing-Key
+    remote: https://github.com/Sunchilly/Suixing-Key
+
+# ── 架构分层（当前阶段 = 混合期，目标阶段 = 原生期）──
+architecture:
+  current:
+    ui: web/index.html（单文件 HTML/CSS/JS，真源；构建时拷到 app/src/main/assets/index.html）
+    bridge: android/.../ApiBridge.java（JS ↔ Java 唯一通道，方法名 camelCase，返回 JSON 字符串）
+    service: android/.../BleBridge.java（BLE GATT）、cloud/CyWallCloud.java（钥匙签发/加解密）
+    state: android/.../CarState.java（车辆状态的唯一真源，页面不得自行维护锁态副本）
+  target:
+    ui: Jetpack Compose（Gradle + AGP 9.3.0 + Kotlin 2.2.10 + Compose BOM 2026.02.01）
+    render3d: GLSurfaceView 自研渲染（复用 web/3D/*.glb）
+    rule: 新页面一律 Compose 实现；迁移期内既有 HTML 页面允许修 bug，不得新增功能
+  dependency_lock:
+    - AGP 9.3.0
+    - Kotlin 2.2.10
+    - Compose BOM 2026.02.01
+    - 三者必须同批升级，禁止单独升任一项
+
+# ── 构建与发布（每次版本必做，缺一即视为未完成）──
+release:
+  build_cmd: gradle -p android :app:assembleRelease   （版本号改 android\app\build.gradle.kts）
+  publish_cmd: pwsh -File tools\publish.ps1 -VerName <x.y.z>
+  checkpoint_cmd: pwsh -File tools\checkpoint.ps1 -Tag v<x.y.z>
+  apk_name: dist/随行_蓝牙数字钥匙_v<x.y.z>.apk
+  changelog:
+    file: CHANGELOG.md
+    position: 文件顶部（最新在最上）
+    heading_pattern: '^## v\d+\.\d+\.\d+（versionCode \d+，.+）$'
+    must_contain: [改动点列表, APK 产物路径]
+  version_rules:
+    - versionCode 单调递增，不得复用
+    - 签名固定 local\signing\carctrl.jks（换签名会导致覆盖安装失败）
+    - assets 必须来自 web/ 真源同步，不允许手改 assets 副本
+
+# ── UI 规范（设计与实现同源）──
+ui:
+  tokens:
+    radius: {card: var(--r) 22px, inner: var(--rs) 15px, hero: var(--r-xl) 24px, small: var(--r-sm) 12px, micro: var(--r-xs) 8px}
+    border: .5px solid var(--sep)
+    shadow: var(--sh)
+    brand: {light: '#0A84FF', dark: '#4DA3FF', status_accent: '#F2663D'}
+  spacing_scale: [4, 8, 12, 16, 18, 22, 26]
+  type_scale: {page_title: 17, section: 22px 上间距, card_title: 12, metric: 46, caption: 10.5}
+  rules:
+    - 圆角只用令牌，禁止 px 字面量（0 / <6px / 999px 例外）
+    - 描边只用 .5px solid var(--sep)，禁止 1px solid
+    - 同一分区内的多个指标必须装在一张卡里，用内部分隔线，不得并排多张小卡
+    - 新增卡片必须复用 .card（玻璃底 + .5px 描边 + var(--r)），不得自定义底色
+    - 禁止新增内联 style（现存 46 处只减不增）
+    - 深色必须走 html[data-theme="dark"] 令牌覆盖，禁止在组件内写死深色值
+
+# ── 代码规范 ──
+code:
+  java:
+    max_line_length: 140
+    max_method_length: 80
+    naming: {class: PascalCase, method: camelCase, constant: UPPER_SNAKE}
+    forbid: [System.out.println, printStackTrace 裸露, 空 catch 块]
+  js:
+    max_line_length: 160
+    forbid: [console.log 长期留存, 魔法数字超时（必须常量化）, 未 await 的异步桥调用]
+  forbidden_patterns:
+    - 猜密钥 / 爆破（2A23 等）—— 已判定不可行，禁止再试
+    - 让用户手动点按钮验证可自动化验证的链路
+    - 把“官方流程”写进结论却没有可指的原文链接
+    - 在 WebView 中新增页面（迁移期已冻结）
+
+# ── 安全红线 ──
+security:
+  secrets:
+    - appkeys.json / local\keys\* 不得入库
+    - keystore 与密码不得入库
+    - 日志不得打印完整 token / 证书 / privateKey
+  network:
+    - 明文 HTTP 仅允许 127.0.0.1 与 192.168.*（调试验证）
+    - 生产接口必须 HTTPS，且不得关闭证书校验
+
+# ── 测试与自检 ──
+checks:
+  script: tools\sdd-check.ps1
+  assert:
+    - web/index.html 无 border-radius px 字面量（白名单外）
+    - web/index.html 无 border:1px solid
+    - web/index.html 内联 style 数量 ≤ 46 且不增加
+    - CHANGELOG 顶部标题符合 heading_pattern
+    - CHANGELOG 顶部版本 ↔ dist APK 文件名一致
+    - Java 单行 ≤ 140 字符
+    - 无 TODO/FIXME 残留（除非带责任人）
+  manual_review:
+    - 新卡片是否复用令牌与 .card
+    - 深/浅两套主题都已截图确认
+    - 锁态/在线态是否取自 CarState
+
+# ── 交付与沟通 ──
+delivery:
+  answer_style: 先结论后依据，简短，不堆选项
+  artifact_naming: 应用名-车型/用途，不带冗长版本后缀
+  must_report: [版本号, 改动点, APK 路径, tag]

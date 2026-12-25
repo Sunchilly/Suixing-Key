@@ -1,0 +1,107 @@
+# ==============================================================================
+# 随行 · 蓝牙数字钥匙 (Suixing-Key) —— Git 忽略规则
+# 原则：只提交可复现的源码、资源与文档；二进制产物、本地工具链、第三方授权库、
+#       个人凭证一律不入库。运行所需本地资源随工作区存放于 local/。
+# ==============================================================================
+
+# --- 构建产物 / 发布包 -------------------------------------------------------
+*.apk
+*.apk.idsig
+*.aab
+*.dex
+*.class
+*.zip
+*.jar
+android/build/
+dist/
+release/
+out/
+gradle/
+.gradle/
+
+# --- 构建期从真源生成的副本（真源在 web/ 与 local/native/） -------------------
+android/app/src/main/assets/index.html
+android/app/src/main/assets/index.html.bak*
+android/app/src/main/assets/3D/
+android/app/src/main/assets/js/three/
+android/app/src/main/libs/
+android/app/src/main/assets/appkeys.json
+android/app/src/main/assets/appkeys.json.bak*
+web/index.html.bak*
+web/session.json
+
+# --- 本地自包含依赖 ----------------------------------------------------------
+# 运行时依赖（原生库 / 许可证文件）随仓库分发，保证 clone 后即可构建：
+#   local/native/libs/<abi>/*.so、local/native/assets/*.cywall
+# 以下仍需自备或本地生成：最小 Android SDK、签名密钥、接口凭据、调试产物。
+local/*
+!local/native/
+!local/native/**
+local/keys/
+local/signing/
+local/android-sdk/
+local/scratch/
+*.so
+!local/native/**/*.so
+*.cywall
+!local/native/**/*.cywall
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.signing/
+.env
+.env.*
+!.env.example
+
+# --- 个人凭证、数字钥匙、真实会话与车况数据（严禁入库） -----------------------
+chan_key.txt
+*chan_key*
+*.vk1
+session.json
+carstatus_raw.json
+!android/app/src/main/assets/session_seed.json
+
+# --- IDE 状态 / 调试 scratch -------------------------------------------------
+.workbuddy/
+scratch/
+work/
+*.miora
+
+# --- 根目录调试临时文件 -----------------------------------------------------
+/-
+/_*
+_*.js
+_*.json
+_*.png
+_*.jpg
+_*.xml
+_*.apk
+
+# --- 通用系统 / 编辑器文件 --------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak
+*.bak_*
+.vscode/
+.idea/
+*.swp
+*~
+
+# --- 内部研究目录（样本、分析产物、过程记录，不入库） ------------------------
+research/
+
+# --- 内部过程记录（不入库） --------------------------------------------------
+docs/工程全过程与改动汇总.md
+docs/一致性检查-*.md
+docs/蓝牙钥匙启动权限-结论归档.md
+
+# --- Gradle / NDK 构建中间产物（迁移分支新增） ------------------------------
+android/app/build/
+android/app/.cxx/
+android/.cxx/
+android/local.properties
