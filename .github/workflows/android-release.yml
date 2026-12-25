@@ -200,8 +200,8 @@ jobs:
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
           print('update.json 已回填', vn, vc)
           PY
-          git config user.name 'Suixing CI'
-          git config user.email 'ci@users.noreply.github.com'
+          git config user.name 'Sunchilly'
+          git config user.email 'sunchilly@users.noreply.github.com'
           if ! git diff --quiet update/update.json; then
             git add update/update.json
             git commit -m "chore(release): 回填 v$VN（$VC）更新清单"
