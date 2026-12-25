@@ -93,6 +93,13 @@ public final class NearUnlockService extends Service {
     /** 决定「暂不上锁」后的复核节流（避免车远离后每轮都请求云端车况）。 */
     private static final long AUTO_LOCK_RECHECK_MS = 120_000L;
     public static final String PREF_AUTO_LOCK_SKIP = "auto_lock_skip_at";
+    /** 上锁失败后的短重试间隔：绝不沿用成功场景的长冷却，否则一次失败等于一段时间内彻底不锁。 */
+    private static final long AUTO_LOCK_RETRY_MS = 60_000L;
+    /** 发动机状态缓存（1 运行 / 0 熄火 / -1 未知）：运行中一律不下发解锁与上锁。 */
+    public static final String PREF_ENGINE_STATE = "engine_state_cached";
+    public static final String PREF_ENGINE_STATE_AT = "engine_state_cached_at";
+    /** 最后一次「确认车在场」的时间戳：离车判定不能只挂 GATT 断开，链路假死时靠它兜底。 */
+    public static final String PREF_LAST_SEEN = "near_last_seen_at";
     /** 后台唤醒被 Android 12+ 限制时的记录（诊断页展示 + 兜底链已启用的证据）。 */
     public static final String PREF_WAKE_BLOCKED_AT = "auto_wake_blocked_at";
     public static final String PREF_WAKE_BLOCKED_MSG = "auto_wake_blocked_msg";
@@ -159,10 +166,26 @@ public final class NearUnlockService extends Service {
         SxLog.i(TAG, "scheduleAwayCheck 已停用（应用直连模式）");
     }
 
-    /** 守护闹钟：每 15 分钟自检一次；服务被系统回收/被划掉后由它（或静默扫描）重新拉起。 */
-    /** 守护闹钟已停用（回退应用直连模式）。保留方法仅用于兼容旧调用。 */
+    /**
+     * 守护闹钟：每 15 分钟自检一次服务是否存活，被系统回收/被划掉后由它重新拉起。
+     * 这是「后台一直存活」的最后一道保险。用 setAndAllowWhileIdle（非精确）——
+     * 不走精确闹钟通道，不需要 SCHEDULE_EXACT_ALARM 特殊权限，Doze 下同样能唤醒。
+     */
     public static void scheduleGuard(Context ctx) {
-        SxLog.i(TAG, "scheduleGuard 已停用（应用直连模式）");
+        try {
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            PendingIntent g = PendingIntent.getForegroundService(ctx, 4312,
+                    new Intent(ctx, NearUnlockService.class).setAction(ACTION_GUARD), piFlags());
+            long at = System.currentTimeMillis() + GUARD_INTERVAL_MS;
+            if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, g);
+            else am.set(AlarmManager.RTC_WAKEUP, at, g);
+            ctx.getSharedPreferences("dk_vkey", Context.MODE_PRIVATE).edit()
+                    .putLong(PREF_GUARD_AT, at).apply();
+            SxLog.i(TAG, "守护闹钟已排定：" + (GUARD_INTERVAL_MS / 60000) + " 分钟后自检");
+        } catch (Throwable t) {
+            SxLog.w(TAG, "scheduleGuard failed: " + t);
+        }
     }
 
     /** 开关全部关闭时撤销所有后台闹钟，确保「关闭即彻底停止后台」。 */
@@ -230,6 +253,16 @@ public final class NearUnlockService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        if (ACTION_GUARD.equals(action)) {
+            // 守护自检：先排下一次，再判断循环是否还活着
+            scheduleGuard(this);
+            if (exec != null && !exec.isShutdown()) {
+                SxLog.i(TAG, "守护自检：服务存活，循环在跑");
+                return START_STICKY;
+            }
+            SxLog.w(TAG, "守护自检：循环已停，重新拉起");
+            // 不 return，往下走正常启动流程
+        }
         boolean near = prefs().getBoolean(PREF_ENABLED, false);
         boolean lock = prefs().getBoolean(PREF_AUTO_LOCK, false);
         // 两个开关都关闭：立即结束服务，后台完全停止，绝不自动运行
@@ -245,9 +278,9 @@ public final class NearUnlockService extends Service {
         try {
             long sec = intervalSec(this);
             String title = near && lock ? "近车解锁 · 离车上锁" : (lock ? "离车自动上锁运行中" : "近车自动解锁运行中");
-            String text = near && lock ? "蓝牙长效连接：约 1~2 米自动解锁；断开 90 秒且熄火未落锁时自动上锁"
-                    : (lock ? "蓝牙断开 90 秒且熄火未落锁时自动上锁"
-                    : "保持与车机的蓝牙长效连接，约 1~2 米内自动解锁");
+            String text = near && lock ? "熄火时：约 1~2 米自动解锁，离开 90 秒且未落锁自动上锁；发动机运行中不动作"
+                    : (lock ? "熄火且离开车辆 90 秒未落锁时自动上锁；发动机运行中不动作"
+                    : "保持与车机的蓝牙长效连接，约 1~2 米内自动解锁；发动机运行中不动作");
             Notification n = buildNotification(title, text);
             if (Build.VERSION.SDK_INT >= 29) {
                 startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE);
@@ -259,9 +292,9 @@ public final class NearUnlockService extends Service {
         }
         long sec = intervalSec(this);
         SxLog.i(TAG, "onStartCommand（应用直连模式） action=" + action + " near=" + near + " lock=" + lock + " sec=" + sec);
-        // 清理旧版本遗留的系统级静默扫描与守护/离车/自启闹钟（回退应用直连后不再使用）
+        // 清理旧版本遗留的系统级静默扫描注册；守护闹钟改为排定而非取消（后台必须能自己回来）
         try { BleBackgroundScan.stop(this); } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
-        cancelAlarms(this);
+        scheduleGuard(this);
         // 服务已在运行（小组件触发 / 通知点击 / 用户回前台）：不重置定时器、不打断在途蓝牙链路，
         // 只补排一次即时探测（合并排队），否则用户点了「开启」要等下一轮 30 秒才见动静。
         if (exec != null && !exec.isShutdown() && loopIntervalSec == sec) {
@@ -366,6 +399,8 @@ public final class NearUnlockService extends Service {
     private static final long[] PROBE_BACKOFF_MS = {3000L, 5000L, 8000L, 12000L, 18000L, 25000L, 30000L};
     /** 断开多久判定为离车，触发自动上锁判定。 */
     private static final long LINK_AWAY_MS = 90_000L;
+    /** 弱信号阈值：链路还挂着但信号低于它，视为「已不在车旁」——防 GATT 假死（没断、人已走）。 */
+    private static final int LINK_WEAK_RSSI = -88;
     /** WiFi 强信号（在家里/公司固定点）时不主动探测，省掉无意义的车机唤醒。 */
     private static final int WIFI_HOME_RSSI = -70;
     /** WiFi 信号弱于此值即认为「要出门了」，立刻恢复正常探测。 */
@@ -470,6 +505,9 @@ public final class NearUnlockService extends Service {
             return 10_000L;
         }
         BleEngine engine = BleBridge.sharedEngine(this);
+        // 离车兜底：先判一次再让路。后面任何分支（让路、未解锁、WiFi 省电、权限停顿）提前 return，
+        // 都不会漏掉上锁判定——这是「链路假死也不至于永不落锁」的唯一保险。
+        awayGate(now, engine, lockEnabled);
         if (engine.isBusy()) {
             return 1500L; // 手动控车/建链优先，后台让路
         }
@@ -508,6 +546,7 @@ public final class NearUnlockService extends Service {
                 linkUpAt = now;
                 sp.edit().putLong(PREF_LINK_SINCE, now).apply();
             }
+            if (rssi >= LINK_WEAK_RSSI) noteSeen(now); // 信号够强才算确认在场，弱到不可用即停止刷新
             handleLinkedRssi(engine, rssi, nearEnabled);
             // 保持链路期间按官方节奏发 0x0E/0x01 心跳，避免车机 MCU 侧把会话判空闲
             engine.heartbeatIfDue();
@@ -538,6 +577,9 @@ public final class NearUnlockService extends Service {
                     .putInt(PREF_LINK_CONNECTS, sp.getInt(PREF_LINK_CONNECTS, 0) + 1).apply();
             appendLinkEvent("已建立长效连接 " + mac);
             int rssi = engine.pingLink(1000);
+            if (rssi == Integer.MIN_VALUE || rssi >= LINK_WEAK_RSSI) {
+                noteSeen(System.currentTimeMillis()); // 刚建链先记为在场，避免建链瞬间被误判离车
+            }
             if (rssi != Integer.MIN_VALUE) handleLinkedRssi(engine, rssi, nearEnabled);
             saveLinkState("linked", rssi == Integer.MIN_VALUE ? 0 : rssi, null);
             return 1000L;
@@ -613,6 +655,53 @@ public final class NearUnlockService extends Service {
         return state;
     }
 
+    /**
+     * 取当前发动机状态（1 运行 / 0 熄火 / -1 未知）。
+     * 发动机运行中绝不下发解锁，也绝不下发上锁——这是最高优先级的一道闸。
+     * 与锁状态共用同一份 {@link #LOCK_STATE_TTL_MS} 缓存窗口，避免每轮都打云端。
+     */
+    private int engineStateNow(long now) {
+        SharedPreferences sp = prefs();
+        long at = sp.getLong(PREF_ENGINE_STATE_AT, 0L);
+        int cached = sp.getInt(PREF_ENGINE_STATE, -1);
+        if (at > 0L && now - at < LOCK_STATE_TTL_MS) return cached;
+        int state = -1;
+        try {
+            com.changan.carctrl.ApiBridge api = new com.changan.carctrl.ApiBridge(this, 8000);
+            JSONObject out = new JSONObject(api.dispatch("status", new JSONObject()));
+            JSONObject car = out.optJSONObject("carStatus");
+            if (car != null && car.length() > 0) state = com.changan.carctrl.CarState.engineState(car);
+            SxLog.i(TAG, "发动机状态查询 engine=" + state);
+        } catch (Throwable t) {
+            SxLog.w(TAG, "发动机状态查询失败", t);
+        }
+        sp.edit().putInt(PREF_ENGINE_STATE, state).putLong(PREF_ENGINE_STATE_AT, now).apply();
+        return state;
+    }
+
+    /** 记一次「确认车在场」：任何一次链路建立或有 RSSI 读数都要刷新，离车兜底判定全靠它。 */
+    private void noteSeen(long now) {
+        prefs().edit().putLong(PREF_LAST_SEEN, now).apply();
+    }
+
+    /**
+     * 离车兜底判定（多信号交叉，不只看 GATT 断开）：
+     * 条件 = 开关已开 + 当前未保持链路 + 距最后一次确认在场 ≥ {@link #LINK_AWAY_MS}。
+     * 这样即使 WiFi 省电分支、控车让路分支提前 return，或者 GATT 假死不断开，也一定会走到上锁判定。
+     */
+    private void awayGate(long now, BleEngine engine, boolean lockEnabled) {
+        if (!lockEnabled) return;
+        // 只有「链路在 + 信号还够强」才算人在车旁；链路挂着但信号极弱（GATT 假死）要照样判离车
+        boolean linkedStrong = engine != null && engine.isLinked()
+                && lastLinkRssi != Integer.MIN_VALUE && lastLinkRssi >= LINK_WEAK_RSSI;
+        if (linkedStrong) return;
+        long lastSeen = prefs().getLong(PREF_LAST_SEEN, 0L);
+        if (lastSeen <= 0L || now - lastSeen < LINK_AWAY_MS) return;
+        boolean ghost = engine != null && engine.isLinked();
+        maybeAutoLock(now, (ghost ? "链路未断但信号已弱到不可用，视为离车 " : "距最后一次确认在场 ")
+                + ((now - lastSeen) / 1000) + " 秒");
+    }
+
     /** 记录一次「已解锁」判定：车被重新上锁或真正下发过一次解锁后要清零。 */
     private void noteUnlockSkipped(long now, int rssi, double dist) {
         SharedPreferences sp = prefs();
@@ -685,6 +774,12 @@ public final class NearUnlockService extends Service {
         long cooldown = sp.getInt(PREF_UNLOCK_SKIP, 0) >= 2 ? UNLOCK_SKIP_COOLDOWN_MS : UNLOCK_COOLDOWN_MS;
         if (now - sp.getLong(PREF_LAST_UNLOCK, 0L) < cooldown) {
             saveState(now, rssi, dist, "已在近处 · " + BleScanner.describe(dist) + "，" + (cooldown / 60000) + " 分钟内不重复解锁");
+            return;
+        }
+        // 发动机运行中：一律不自动解锁（行驶中贴近车机、临时下车不熄火等场景都不该触发）
+        if (engineStateNow(now) == com.changan.carctrl.CarState.ENGINE_ON) {
+            nearSince = 0L;
+            saveState(now, rssi, dist, "发动机运行中 · " + BleScanner.describe(dist) + "，不执行自动解锁");
             return;
         }
         // 车已解锁且手机已在解锁距离内：人就在车边/车里，绝不能重复下发解锁
@@ -902,6 +997,11 @@ public final class NearUnlockService extends Service {
                 saveState(now, hit.rssi, dist, "已在近处（" + BleScanner.describe(dist) + " · RSSI " + hit.rssi + "），" + (cooldown / 60000) + " 分钟内不重复解锁");
                 return;
             }
+            // 发动机运行中：不下发自动解锁
+            if (engineStateNow(now) == com.changan.carctrl.CarState.ENGINE_ON) {
+                saveState(now, hit.rssi, dist, "发动机运行中，不执行自动解锁");
+                return;
+            }
             // 车已解锁且手机已在解锁距离内：人就在车边/车里，绝不在每轮扫描里重复下发解锁
             trackLockState(now);
             if (manualLockSilenced(now)) {
@@ -978,11 +1078,15 @@ public final class NearUnlockService extends Service {
             JSONObject lockReq = new JSONObject().put("cmd", "LockDoor").put("skipIfLocked", true);
             JSONObject raw = new JSONObject(api.dispatch("control", lockReq));
             boolean ok = raw.optBoolean("ok", false) && !raw.optBoolean("timeout", false);
-            sp.edit().putLong(PREF_LAST_AUTO_LOCK, now).apply();
             if (ok) {
-                // 上锁成功：缓存标为已锁，并把跳过计数清零，下次靠近照常解锁
-                sp.edit().putInt(PREF_LOCK_STATE, 1).putLong(PREF_LOCK_STATE_AT, now)
+                // 成功：正常长冷却，10 分钟内不重复下发
+                sp.edit().putLong(PREF_LAST_AUTO_LOCK, now)
+                        .putInt(PREF_LOCK_STATE, 1).putLong(PREF_LOCK_STATE_AT, now)
                         .putInt(PREF_UNLOCK_SKIP, 0).apply();
+            } else {
+                // 失败：把冷却起点往回拨，60 秒后立刻可重试。
+                // 绝不沿用成功场景的长冷却——一次失败就锁死十分钟，等于这段时间彻底不锁。
+                sp.edit().putLong(PREF_LAST_AUTO_LOCK, now - AUTO_LOCK_COOLDOWN_MS + AUTO_LOCK_RETRY_MS).apply();
             }
             saveAutoLockState(now, ok ? "熄火未落锁，已自动网络上锁"
                     : ("自动上锁失败：" + raw.optString("msg", "车辆未响应")));
@@ -1041,9 +1145,11 @@ public final class NearUnlockService extends Service {
     public void onDestroy() {
         loopIntervalSec = 0;
         shutdown();
-        // 应用直连模式：不再保持系统静默扫描 / 安排自启闹钟；仅清理旧版本可能遗留的注册
         BleBackgroundScan.stop(this);
-        cancelAlarms(this);
+        // 开关还开着：排一次守护闹钟，力求被系统回收后自己回来；两个都关才真正撤掉所有后台
+        boolean stillOn = prefs().getBoolean(PREF_ENABLED, false) || prefs().getBoolean(PREF_AUTO_LOCK, false);
+        if (stillOn && !stopRequested) scheduleGuard(this);
+        else cancelAlarms(this);
         try {
             com.changan.carctrl.BleBridge.sharedEngine(this).release();
         } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }

@@ -326,7 +326,8 @@ public class ApiBridge {
                 case "bleAutoLock": return BleBridge.autoLock(ctx, p.optBoolean("enable", false)).toString();
                 case "bleAutoInterval": return BleBridge.setAutoInterval(ctx, p.optLong("seconds", 60)).toString();
                 case "blePowerOpt": return PowerOpt.status(ctx).toString();
-                case "blePowerOptRequest": return new JSONObject().put("ok", PowerOpt.requestIgnore(ctx)).toString();
+                case "blePowerOptRequest": return PowerOpt.askOnce(ctx, true).toString();
+                case "blePowerOptOnce": return PowerOpt.askOnce(ctx, false).toString();
                 case "bleBgScan": return BleBridge.setBgScan(ctx, p.optBoolean("enable", true)).toString();
                 case "openAutoStart": return BleBridge.openAutoStart(ctx).toString();
                 case "bleSetMode": return BleBridge.setCtrlMode(ctx, p.optString("mode", "cloud")).toString();

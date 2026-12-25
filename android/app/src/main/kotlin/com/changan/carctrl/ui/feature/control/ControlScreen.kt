@@ -271,10 +271,63 @@ fun ControlPage(
             SxSectionTitle("无感控车")
             Spacer(Modifier.height(6.dp))
             SwitchRow("近车自动解锁", ui.autoUnlock) { v ->
-                scope.launch { if (!vm.setAutoUnlock(ctx, v)) toast(ctx, "设置失败：云端未确认") }
+                scope.launch {
+                    if (!vm.setAutoUnlock(ctx, v)) toast(ctx, "设置失败：云端未确认")
+                    if (v && !CarApi.powerStatus(ctx).optBoolean("ignored", false)) {
+                        CarApi.powerRequest(ctx)
+                        toast(ctx, "感应要在后台常驻，请在弹窗里允许本应用忽略电池优化")
+                    }
+                }
             }
             SwitchRow("离车自动上锁", ui.autoLock) { v ->
-                scope.launch { if (!vm.setAutoLock(ctx, v)) toast(ctx, "设置失败：云端未确认") }
+                scope.launch {
+                    if (!vm.setAutoLock(ctx, v)) toast(ctx, "设置失败：云端未确认")
+                    if (v && !CarApi.powerStatus(ctx).optBoolean("ignored", false)) {
+                        CarApi.powerRequest(ctx)
+                        toast(ctx, "感应要在后台常驻，请在弹窗里允许本应用忽略电池优化")
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            var powerOk by remember { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(Unit) {
+                powerOk = CarApi.powerStatus(ctx).optBoolean("ignored", false)
+            }
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(SxTokens.radiusSmall))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .clickable {
+                        scope.launch {
+                            if (powerOk == true) {
+                                CarApi.openAutoStart(ctx)
+                            } else {
+                                CarApi.powerRequest(ctx)
+                                kotlinx.coroutines.delay(800)
+                                powerOk = CarApi.powerStatus(ctx).optBoolean("ignored", false)
+                            }
+                        }
+                    }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("后台保活", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        when (powerOk) {
+                            true -> "已加白 · 点此为「自启动」授权"
+                            false -> "未加白 · 点此允许后台运行"
+                            else -> "检查中…"
+                        },
+                        fontSize = 10.5.sp,
+                        color = if (powerOk == false) Color(0xFFB3121C)
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    if (powerOk == true) "自启动 ›" else "去设置 ›",
+                    fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(Modifier.height(4.dp))
             Text(

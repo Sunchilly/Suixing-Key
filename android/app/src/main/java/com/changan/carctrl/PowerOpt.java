@@ -11,11 +11,15 @@ import org.json.JSONObject;
 
 /**
  * 电池优化白名单引导：后台 BLE 静默保活在 Doze / 厂商省电策略下会被冻结，
- * 必须将 App 加入电池优化白名单（忽略电池优化）才能稳定后台连接。
- * 提供状态查询与跳转设置页；不擅自跳转，由用户点击触发。
+ * 必须把本应用加入白名单（忽略电池优化）后台连接才稳。
+ *
+ * 这里刻意做成「应用内自助」而不是靠命令行：
+ * 普通用户装上就能通过系统弹窗一键加白，不需要连电脑、不需要 shell。
  */
 public final class PowerOpt {
     private static final String TAG = "PowerOpt";
+    private static final String SP = "sx_native_ui";
+    private static final String K_ASKED = "power_asked";
 
     private PowerOpt() {
     }
@@ -35,11 +39,56 @@ public final class PowerOpt {
     public static JSONObject status(Context ctx) {
         JSONObject o = new JSONObject();
         try {
-            o.put("ignored", ignored(ctx))
+            boolean ig = ignored(ctx);
+            o.put("ignored", ig)
                     .put("needed", Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-                    .put("ok", ignored(ctx));
+                    .put("asked", asked(ctx))
+                    .put("ok", ig);
         } catch (Throwable t) {
             try { o.put("ok", false).put("msg", String.valueOf(t)); } catch (Throwable ignored) { SxLog.quiet("PowerOpt", ignored); }
+        }
+        return o;
+    }
+
+    private static boolean asked(Context ctx) {
+        try {
+            return ctx.getSharedPreferences(SP, Context.MODE_PRIVATE).getBoolean(K_ASKED, false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void markAsked(Context ctx) {
+        try {
+            ctx.getSharedPreferences(SP, Context.MODE_PRIVATE).edit().putBoolean(K_ASKED, true).apply();
+        } catch (Throwable t) {
+            SxLog.quiet("PowerOpt", t);
+        }
+    }
+
+    /**
+     * 应用内自助加白：已加白直接返回；没加白就拉起系统「允许后台运行」弹窗。
+     * force=false 时只在第一次询问（冷启动自动调用用这个），force=true 由用户点击触发、每次都弹。
+     */
+    public static JSONObject askOnce(Context ctx, boolean force) {
+        JSONObject o = new JSONObject();
+        try {
+            if (ignored(ctx)) {
+                return o.put("ok", true).put("ignored", true).put("asked", true)
+                        .put("msg", "已加入电池优化白名单");
+            }
+            if (!force && asked(ctx)) {
+                return o.put("ok", false).put("ignored", false).put("asked", true)
+                        .put("msg", "尚未加入电池优化白名单");
+            }
+            markAsked(ctx);
+            boolean sent = requestIgnore(ctx);
+            return o.put("ok", sent).put("ignored", false).put("asked", true)
+                    .put("msg", sent ? "请在系统弹窗里选「允许」" : "请到系统设置里允许本应用后台运行");
+        } catch (Throwable t) {
+            try {
+                o.put("ok", false).put("msg", "引导失败：" + t);
+            } catch (Throwable ignored) { SxLog.quiet("PowerOpt", ignored); }
         }
         return o;
     }

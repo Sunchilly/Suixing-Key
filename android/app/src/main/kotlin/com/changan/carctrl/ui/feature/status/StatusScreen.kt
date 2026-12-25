@@ -298,62 +298,6 @@ fun StatusPage(onCredit: () -> Unit = {}) {
             }
         }
 
-        SxCard {
-            SxSectionTitle("车况速览")
-            Spacer(Modifier.height(10.dp))
-            if (s?.error != null) {
-                Text(s.error, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else if (s != null) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SxVital("车锁", if (s.locked) "已锁" else "未锁", Modifier.weight(1f), warn = !s.locked)
-                    SxVital("发动机", s.engineLabel, Modifier.weight(1f), warn = s.engineLabel == "运行中")
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SxVital("车门", if (s.doorsOpen.isEmpty()) "全关" else s.doorsOpen.joinToString("、") + " 开",
-                        Modifier.weight(1f), warn = s.doorsOpen.isNotEmpty())
-                    SxVital("车窗", if (s.windowsOpen.isEmpty()) "全关" else s.windowsOpen.joinToString("、") + " 开",
-                        Modifier.weight(1f), warn = s.windowsOpen.isNotEmpty())
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SxVital("后备箱", if (s.trunkOpen) "已开启" else "已关闭", Modifier.weight(1f), warn = s.trunkOpen)
-                    SxVital("引擎盖", if (s.hoodOpen) "已开启" else "已关闭", Modifier.weight(1f), warn = s.hoodOpen)
-                }
-            } else {
-                Text("读取中…", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-
-        SxCard {
-            SxSectionTitle("胎压监测", when {
-                s == null -> ""
-                s.tireWarn > 0 -> "kPa · ${s.tireWarn} 项异常"
-                else -> "kPa · 胎压正常"
-            })
-            Spacer(Modifier.height(10.dp))
-            val tires = s?.tires ?: emptyList()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TireCell(tires.getOrNull(0), Modifier.weight(1f))
-                TireCell(tires.getOrNull(1), Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(8.dp))
-            Box(
-                Modifier.fillMaxWidth().height(30.dp)
-                    .clip(RoundedCornerShape(SxTokens.radiusMicro))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("四轮对应实车位置 · 左前/右前 — 左后/右后", fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TireCell(tires.getOrNull(2), Modifier.weight(1f))
-                TireCell(tires.getOrNull(3), Modifier.weight(1f))
-            }
-        }
-
         if (s != null && s.error == null) {
             var airBusy by remember { mutableStateOf(false) }
             var acTemp by remember { mutableStateOf(SxPrefs.acTemp(ctx)) }
@@ -446,6 +390,62 @@ fun StatusPage(onCredit: () -> Unit = {}) {
                 )
             }
         }
+        SxCard {
+            SxSectionTitle("车况速览")
+            Spacer(Modifier.height(10.dp))
+            if (s?.error != null) {
+                Text(s.error, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (s != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SxVital("车锁", if (s.locked) "已锁" else "未锁", Modifier.weight(1f), warn = !s.locked)
+                    SxVital("发动机", s.engineLabel, Modifier.weight(1f), warn = s.engineLabel == "运行中")
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SxVital("车门", if (s.doorsOpen.isEmpty()) "全关" else s.doorsOpen.joinToString("、") + " 开",
+                        Modifier.weight(1f), warn = s.doorsOpen.isNotEmpty())
+                    SxVital("车窗", if (s.windowsOpen.isEmpty()) "全关" else s.windowsOpen.joinToString("、") + " 开",
+                        Modifier.weight(1f), warn = s.windowsOpen.isNotEmpty())
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SxVital("后备箱", if (s.trunkOpen) "已开启" else "已关闭", Modifier.weight(1f), warn = s.trunkOpen)
+                    SxVital("引擎盖", if (s.hoodOpen) "已开启" else "已关闭", Modifier.weight(1f), warn = s.hoodOpen)
+                }
+            } else {
+                Text("读取中…", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        SxCard {
+            SxSectionTitle("胎压监测", when {
+                s == null -> ""
+                s.tireWarn > 0 -> "kPa · ${s.tireWarn} 项异常"
+                else -> "kPa · 胎压正常"
+            })
+            Spacer(Modifier.height(10.dp))
+            val tires = s?.tires ?: emptyList()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TireCell(tires.getOrNull(0), Modifier.weight(1f))
+                TireCell(tires.getOrNull(1), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+            Box(
+                Modifier.fillMaxWidth().height(30.dp)
+                    .clip(RoundedCornerShape(SxTokens.radiusMicro))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("四轮对应实车位置 · 左前/右前 — 左后/右后", fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TireCell(tires.getOrNull(2), Modifier.weight(1f))
+                TireCell(tires.getOrNull(3), Modifier.weight(1f))
+            }
+        }
+
         Spacer(Modifier.height(4.dp))
     }
 }

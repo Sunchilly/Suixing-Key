@@ -100,6 +100,18 @@ object CarApi {
     suspend fun setCtrlMode(ctx: Context, mode: String): JSONObject =
         call(ctx, "bleSetMode", JSONObject().put("mode", mode))
 
+    /** 后台保活状态：是否已加入电池优化白名单（Doze/省电策略下会不会被冻结）。 */
+    suspend fun powerStatus(ctx: Context): JSONObject = call(ctx, "blePowerOpt")
+
+    /** 应用内自助加白：拉起系统「允许后台运行」弹窗，不用连电脑。 */
+    suspend fun powerRequest(ctx: Context): JSONObject = call(ctx, "blePowerOptRequest")
+
+    /** 冷启动时只问一次，避免反复弹窗。 */
+    suspend fun powerAskOnce(ctx: Context): JSONObject = call(ctx, "blePowerOptOnce")
+
+    /** 打开系统「自启动 / 后台运行」管理页（厂商差异大，统一给引导）。 */
+    suspend fun openAutoStart(ctx: Context): JSONObject = call(ctx, "openAutoStart")
+
     suspend fun trajectory(ctx: Context, date: String): JSONObject =
         call(ctx, "trajectory", JSONObject().put("date", date))
 

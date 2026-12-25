@@ -77,6 +77,26 @@ class NativeMainActivity : ComponentActivity() {
         // 日志级别按设置同步一次；顺手挂上崩溃兜底，闪退至少留得下栈
         com.changan.carctrl.SxLog.init(this)
         com.changan.carctrl.CrashGuard.install(this)
+        // 近车服务自愈：两个开关任一开着，但服务不在（被系统回收 / 被强制停止 / 重启后没赶上广播），
+        // 打开 App 就把它拉回来。否则一旦被杀，不手动拨开关它就永远不会自己恢复。
+        try {
+            val sp = getSharedPreferences("dk_vkey", MODE_PRIVATE)
+            if (sp.getBoolean(com.changan.carctrl.ble.NearUnlockService.PREF_ENABLED, false) ||
+                sp.getBoolean(com.changan.carctrl.ble.NearUnlockService.PREF_AUTO_LOCK, false)
+            ) {
+                com.changan.carctrl.ble.NearUnlockService.start(this)
+                // 装了就用：没加白就弹一次系统「允许后台运行」，普通人不用连电脑敲命令
+                if (!com.changan.carctrl.PowerOpt.ignored(this)) {
+                    window.decorView.postDelayed({
+                        try {
+                            com.changan.carctrl.PowerOpt.askOnce(this, false)
+                        } catch (_: Throwable) {
+                        }
+                    }, 1200L)
+                }
+            }
+        } catch (_: Throwable) {
+        }
         // 沉浸式：内容自己画到状态栏/导航栏区域下面，栏本身透明
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.TRANSPARENT
