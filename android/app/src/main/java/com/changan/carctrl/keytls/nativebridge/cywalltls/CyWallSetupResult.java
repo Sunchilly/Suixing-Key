@@ -37,6 +37,7 @@ public final class CyWallSetupResult {
     }
 
     public String toString() {
-        return "CyWallSetupResult(rc=" + this.returnCode + ", root=" + this.rootStatus + ", cywallId=" + this.cywallId + ", err=" + this.error + ")";
+        // 设备标识不进日志：只留状态位与错误码
+        return "CyWallSetupResult(rc=" + this.returnCode + ", root=" + this.rootStatus + ", err=" + this.error + ")";
     }
 }
