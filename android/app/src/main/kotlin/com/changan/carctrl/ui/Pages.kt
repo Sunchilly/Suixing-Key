@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -47,6 +49,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -628,14 +631,15 @@ private val commands = listOf(
 )
 
 @Composable
-fun ControlPage(mode: String) {
-    val ctx = LocalContext.current
+fun ControlPage(mode: String, onOpenLogin: () -> Unit = {}) {    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf("") }
     var bleOn by remember { mutableStateOf(false) }
     var bleText by remember { mutableStateOf("未开通") }
     var autoUnlock by remember { mutableStateOf(false) }
     var autoLock by remember { mutableStateOf(false) }
+    var macBound by remember { mutableStateOf("") }
+    var macPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         val st = CarApi.bleStatus(ctx)
@@ -644,12 +648,19 @@ fun ControlPage(mode: String) {
             .ifEmpty { if (bleOn) "数字钥匙已安装，可直接蓝牙控车" else "未开通，点右侧向云端申请" }
         autoUnlock = st.optBoolean("autoNear", false)
         autoLock = st.optBoolean("autoLock", false)
+        macBound = jstr(st, "vehicleMac")
+        if (macBound.isEmpty()) {
+            val pd = CarApi.blePairedDevices(ctx)
+            macBound = jstr(pd, "bound")
+        }
     }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        BleStatusBar(onBind = { macPicker = true })
+
         SxCard {
             SxSectionTitle("远程控车", if (mode == "ble") "通道：蓝牙" else "通道：云端")
             Spacer(Modifier.height(12.dp))
@@ -784,9 +795,46 @@ fun ControlPage(mode: String) {
                         toast(ctx, "正在申请车钥匙，可能需要 1~2 分钟…")
                         val r = CarApi.bleProvision(ctx)
                         val ok = r.optBoolean("ok", false)
+                        val needLogin = r.optBoolean("needWylLogin", false)
                         toast(ctx, if (ok) "钥匙已就绪" else "开通失败：" + jstr(r, "msg", "error").ifEmpty { "云端未签发" })
-                        if (ok) bleOn = true
+                        if (ok) {
+                            bleOn = true
+                        } else if (needLogin) {
+                            // 钥匙通道令牌过期：拉到登录页重收一条短信，车况+钥匙两条通道会一起续上
+                            onOpenLogin()
+                        }
                     }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(SxTokens.radiusSmall))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .clickable { macPicker = true }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("车机蓝牙地址", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        if (macBound.isEmpty()) "未绑定 · 点此自动搜索附近车机"
+                        else "已绑定 " + macBound + " · 点按可改",
+                        fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text("选择 ›", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (macPicker) MacPicker(ctx, macBound) { picked ->
+                macPicker = false
+                scope.launch {
+                    if (picked != null) {
+                        val r = CarApi.bleBindMac(ctx, picked)
+                        val ok = r.optBoolean("ok", false)
+                        toast(ctx, jstr(r, "msg", "error").ifEmpty { if (ok) "已绑定" else "绑定失败" })
+                    }
+                    // 绑定 / 清除 / 取消 之后都重新读一次真实状态，避免界面停在旧地址上
+                    macBound = jstr(CarApi.bleStatus(ctx), "vehicleMac")
                 }
             }
         }
@@ -818,8 +866,109 @@ fun ControlPage(mode: String) {
     }
 }
 
-/* ============================ 远程照片 ============================ */
+/* ============================ 蓝牙连接状态栏 ============================ */
 
+/**
+ * 蓝牙链路状态栏：常驻控车页顶部，直接回答「连上没 / 信号多强 / 车在不在附近」。
+ * 每 2 秒读一次本机状态（纯内存读取，不发网络），点一下立即刷新。
+ * 亮点：广播在场与建链状态分开表达 —— 车机广播地址多为未解析占位地址，
+ * 能证明车在附近但连不上，必须用绑定过的真实地址直连。
+ */
+@Composable
+private fun BleStatusBar(onBind: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var st by remember { mutableStateOf<JSONObject?>(null) }
+    var tick by remember { mutableStateOf(0) }
+    var binding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(tick) {
+        while (true) {
+            st = CarApi.bleStatus(ctx)
+            kotlinx.coroutines.delay(2000)
+        }
+    }
+
+    val s = st
+    val ready = s?.optBoolean("sessionReady", false) ?: false
+    val gatt = s?.optBoolean("gattConnected", false) ?: false
+    val advNear = s?.optBoolean("advertNear", false) ?: false
+    val advRssi = s?.optInt("advertRssi", 0) ?: 0
+    val advDist = s?.optDouble("advertDistance", -1.0) ?: -1.0
+    val linkRssi = s?.optInt("lastRssi", 0) ?: 0
+    val mac = jstr(s, "vehicleMac")
+    val macOk = s?.optBoolean("macIsVehicle", true) ?: true
+    val err = jstr(s, "lastError")
+
+    val dot = when {
+        ready -> SxTokens.ok
+        gatt -> SxTokens.bleAccent
+        advNear -> SxTokens.warn
+        !macOk -> SxTokens.statusAccent
+        else -> SxTokens.idleDot
+    }
+    val title = when {
+        ready -> "车机已连接"
+        gatt -> "链路已建立 · 认证中"
+        advNear -> "车在附近 · 未连接"
+        !macOk -> "绑定的可能不是车机"
+        s == null -> "读取蓝牙状态…"
+        else -> "未连接车机"
+    }
+    val sub = when {
+        ready -> (if (linkRssi != 0) "RSSI $linkRssi dBm · " else "") + "已通过数字钥匙认证，指令直连下发"
+        gatt -> "正在与车机完成双向认证，稍等几秒"
+        advNear -> "广播 ${advRssi}dBm" + (if (advDist >= 0) " · " + fmtBleDist(advDist) else "") +
+            "，绑定真实地址后可直连"
+        !macOk -> "${mac.takeLast(8)} 不像车机地址，点下方「车机蓝牙地址」重新选或清除"
+        mac.isNotEmpty() -> "已绑定 ${mac.takeLast(8)} · 点右侧或点此刷新"
+        err.isNotEmpty() -> err
+        else -> "点此刷新，或到下方「车机蓝牙地址」绑定一次"
+    }
+
+    Row(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(SxTokens.radiusSmall))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+            .clickable { tick++ }
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface)
+            Text(sub, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            if (binding) "连接中…" else if (ready) "已连" else "配对",
+            fontSize = 11.5.sp, fontWeight = FontWeight.Medium,
+            color = if (binding) MaterialTheme.colorScheme.onSurfaceVariant else SxTokens.bleAccent,
+            modifier = Modifier.clickable(enabled = !binding) {
+                binding = true
+                scope.launch {
+                    if (mac.isEmpty() || !macOk) onBind() else CarApi.bleAutoBind(ctx)
+                    kotlinx.coroutines.delay(3500)
+                    binding = false
+                    tick++
+                }
+            }.padding(vertical = 4.dp, horizontal = 4.dp)
+        )
+    }
+}
+
+/** 蓝牙距离文案（与 BleScanner.describe 口径一致，本地轻量实现避免跨包依赖）。 */
+private fun fmtBleDist(m: Double): String = when {
+    m < 0 -> "距离未知"
+    m < 1.0 -> "1 米内"
+    m < 10.0 -> String.format(java.util.Locale.CHINA, "约 %.1f 米", m)
+    else -> "较远"
+}
+
+/* ============================ 远程照片 ============================ */
 /** 缩略图候选：媒体 CDN 的签名 URL 一旦改了 query 就可能 403，
  *  所以先试「原样」，再试压过质量/缩放的（省流量），都失败再退回原始串 */
 private fun photoThumbs(o: JSONObject): List<String> {
@@ -1718,4 +1867,178 @@ fun MinePage(onOpenLogin: () -> Unit) {
             confirmButton = { TextButton(onClick = { pickingPaint = false }) { Text("关闭") } }
         )
     }
+}
+/** 车机蓝牙地址：先自动搜一次（广播识别 <广播服务标识>/<车机广播标识>），搜不到再从系统配对表选或手填。 */
+@Composable
+private fun MacPicker(ctx: Context, bound: String, onPick: (String?) -> Unit) {
+    var list by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var scanned by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var cloudMacs by remember { mutableStateOf<List<String>>(emptyList()) }
+    var manual by remember { mutableStateOf(bound) }
+    var loading by remember { mutableStateOf(true) }
+    var scanning by remember { mutableStateOf(false) }
+    var scanNote by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    suspend fun doScan() {
+        scanning = true
+        scanNote = ""
+        val r = CarApi.bleScanOnce(ctx)
+        val arr = r.optJSONArray("devices")
+        val out = mutableListOf<JSONObject>()
+        if (arr != null) for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { out.add(it) }
+        scanned = out.filter { it.optBoolean("vehicle", false) || it.optBoolean("connectable", false) }
+        val vc = r.optInt("vehicleCount", 0)
+        scanNote = when {
+            !r.optBoolean("ok", false) -> jstr(r, "msg", "error").ifEmpty { "搜索失败" }
+            scanned.isEmpty() -> "附近没搜到车机：车机可能已休眠（熄火一段时间后停发广播），或手机后台扫描被系统限制"
+            vc == 0 -> "搜到 ${out.size} 台设备，但没有车机特征，可从下面选已配对设备或手填"
+            else -> "搜到 $vc 个车机广播信号"
+        }
+        scanning = false
+    }
+
+    LaunchedEffect(Unit) {
+        val r = CarApi.blePairedDevices(ctx)
+        val arr = r.optJSONArray("devices")
+        val out = mutableListOf<JSONObject>()
+        if (arr != null) for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { out.add(it) }
+        list = out
+        loading = false
+        doScan()
+        // 云端车辆档案里若带车机 MAC，直接作为首选候选（免手填）
+        val cp = CarApi.bleCloudProbe(ctx)
+        val ma = cp.optJSONArray("macs")
+        if (ma != null) {
+            val cm = mutableListOf<String>()
+            for (i in 0 until ma.length()) ma.optString(i).takeIf { it.isNotEmpty() }?.let { cm.add(it) }
+            cloudMacs = cm
+        }
+    }
+    AlertDialog(
+        onDismissRequest = { onPick(null) },
+        title = { Text("车机蓝牙地址", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "车机广播的是「未解析地址」，能证明车在附近但连不上；真正能连的地址要用下面搜到/绑定过的那个。",
+                    fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+
+                if (cloudMacs.isNotEmpty()) {
+                    Text("云端档案地址", fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface)
+                    cloudMacs.forEach { cm ->
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(SxTokens.radiusSmall))
+                                .clickable { onPick(cm) }
+                                .padding(vertical = 9.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(cm, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f))
+                            Text("选用", fontSize = 10.5.sp, color = SxTokens.bleAccent)
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("附近车机", fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                    Text(if (scanning) "搜索中…" else "重新搜索", fontSize = 11.5.sp,
+                        color = if (scanning) MaterialTheme.colorScheme.onSurfaceVariant else SxTokens.bleAccent,
+                        modifier = Modifier.clickable(enabled = !scanning) { scope.launch { doScan() } }
+                            .padding(4.dp))
+                }
+                if (scanNote.isNotEmpty()) {
+                    Text(scanNote, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                scanned.forEach { d ->
+                    val addr = jstr(d, "mac")
+                    val nm = jstr(d, "name").ifEmpty { "未命名" }
+                    val rssi = d.optInt("rssi", 0)
+                    val dist = d.optDouble("distance", -1.0)
+                    val connectable = d.optBoolean("connectable", false)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(SxTokens.radiusSmall))
+                            .clickable(enabled = connectable) { onPick(addr) }
+                            .padding(vertical = 9.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(nm + "  " + rssi + "dBm" + (if (dist >= 0) " · " + fmtBleDist(dist) else ""),
+                                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                            Text(addr, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(
+                            if (connectable) "选用" else "广播地址·不可连",
+                            fontSize = 10.5.sp,
+                            color = if (connectable) SxTokens.bleAccent else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Text("系统已配对设备", fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface)
+                if (loading) {
+                    Text("读取中…", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                list.forEach { d ->
+                    val addr = jstr(d, "address")
+                    val nm = jstr(d, "name").ifEmpty { "未命名设备" }
+                    val isVehicle = d.optBoolean("vehicle", false)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(SxTokens.radiusSmall))
+                            .clickable { onPick(addr) }
+                            .padding(vertical = 9.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                nm + if (isVehicle) "" else "  · 非车机",
+                                fontSize = 13.sp,
+                                color = if (isVehicle) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(addr, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (addr == bound) Text("当前", fontSize = 10.5.sp, color = SxTokens.ok)
+                    }
+                }
+                if (bound.isNotEmpty()) {
+                    Text("清除已绑定地址", fontSize = 11.sp, color = SxTokens.statusAccent,
+                        modifier = Modifier.clickable {
+                            scope.launch {
+                                CarApi.bleClearMac(ctx)
+                                onPick(null)
+                            }
+                        }.padding(vertical = 8.dp))
+                }
+                if (!loading && list.isEmpty()) {
+                    Text(
+                        "系统里没有已配对设备：先在手机蓝牙设置里配对车机，或直接手填地址。",
+                        fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = manual,
+                    onValueChange = { manual = it.trim() },
+                    singleLine = true,
+                    label = { Text("手填地址 XX:XX:XX:XX:XX:XX", fontSize = 11.sp) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onPick(manual.trim().uppercase()) }) { Text("用这个地址") }
+        },
+        dismissButton = { TextButton(onClick = { onPick(null) }) { Text("取消") } }
+    )
 }

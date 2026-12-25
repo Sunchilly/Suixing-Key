@@ -140,6 +140,16 @@ public final class CloudKeyProvisioner {
 
         int initRc = cy.init(ctx.getFilesDir().getAbsolutePath(), new ContextWrapper(ctx), lic);
         say("CYWALLWrapperInit rc=0x" + Integer.toHexString(initRc));
+        if (initRc == 0) {
+            // 云端这条链路已经在本机把 native 引擎跑通了，等于替蓝牙链路做了一次成功的探针：
+            // 直接把结论写进 cywall_probe，让 BleEngine 也用同一套 native 引擎，
+            // 否则蓝牙侧会退回纯 Java 引擎、与下载时写入的钥匙材料对不上，认证必然失败。
+            try {
+                ctx.getSharedPreferences("cywall_probe", Context.MODE_PRIVATE).edit()
+                        .putBoolean("ok", true).putLong("started", System.currentTimeMillis()).apply();
+            } catch (Throwable ignored) {
+            }
+        }
         try { tls.initCyWall(ctx, lic); } catch (Throwable ignored) {}
 
         CyWallSetupResult setup;
@@ -341,12 +351,34 @@ public final class CloudKeyProvisioner {
         } catch (Throwable t) { return null; }
         JSONObject r = post("reqVkDownload", body.toString(), token);
         if (r == null || r.optInt("code", -1) != 0) return null;
+        harvestVehicleMac(r, "钥匙下载");
         String kcom = r.optString("kcom", "");
         int kr = r.optInt("krindex", -1);
         String disc = r.optString("discval", "");
         String cert = r.optString("cert", "");
         if (kcom.isEmpty() || kr < 0 || disc.isEmpty()) return null;
         return new KeyPack(kr, kcom, disc, cert);
+    }
+
+    /**
+     * 从钥匙接口响应里提取车机 BLE MAC 并自动绑定为首选直连地址。
+     * 车机广播的是未解析地址（01:00:00:xx），App 侧无法从广播推出可连接地址，
+     * 因此真实地址只能来自分配钥匙时的云端材料（与官方客户端同一来源）。
+     * 只有已绑定为空时才写入，不覆盖用户手动指定的地址。
+     */
+    private void harvestVehicleMac(JSONObject r, String where) {
+        try {
+            List<String> macs = com.changan.carctrl.ble.BleScanner.importMacsFromJson(ctx, r);
+            if (macs.isEmpty()) return;
+            say("   " + where + " 里的车机蓝牙地址候选: " + macs);
+            if (com.changan.carctrl.ble.BleScanner.knownMac(ctx).isEmpty()) {
+                String pick = macs.get(0);
+                com.changan.carctrl.ble.BleScanner.saveMac(ctx, pick);
+                say("   已按" + where + "材料自动绑定车机蓝牙地址 " + pick);
+            }
+        } catch (Throwable t) {
+            say("   解析车机蓝牙地址失败 " + t);
+        }
     }
 
     /** 官方 yd0.b()：把对账拿到的 downloadIds 交给服务端过滤出真正未下载的钥匙 id。 */
@@ -360,6 +392,7 @@ public final class CloudKeyProvisioner {
         } catch (Throwable t) { return downloadIds; }
         JSONObject r = post("getNotDownloadVkeyInfo", body.toString(), token);
         say("   [getNotDownloadVkeyInfo] " + (r == null ? "null" : r.toString()));
+        harvestVehicleMac(r, "钥匙对账");
         if (r == null || r.optInt("code", -1) != 0) return downloadIds;
         JSONArray infos = r.optJSONArray("vkeyInfos");
         if (infos == null) infos = r.optJSONArray("vKeyInfos");
@@ -528,6 +561,7 @@ public final class CloudKeyProvisioner {
         String validType = reqResp.optString("validType", "");
         String rspMsg = reqResp.optString("msg", "");
         say("   [reqVkey] code=" + code + " validType=" + validType + " msg=" + rspMsg);
+        harvestVehicleMac(reqResp, "钥匙申请");
         // 103 = OWNER_SHARE_ALL_AUTH、0x67 = 签发中，均为受理成功；
         // validType=SMS 只是钥匙的认证方式标记，官方 App 下载钥匙并不需要短信验证码。
         if (code != 0 && code != 0x67 && code != 103) {

@@ -29,7 +29,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 近车自动解锁 + 离车自动上锁（蓝牙长效连接模式）：
- *  - 车机蓝牙不主动广播，扫描拿不到任何信号，所以「在场判据」改为主动建链：
+ *  - 车机广播的是未解析地址（01:00:00:xx），能拿到 RSSI 但连不上，所以「在场/距离」用广播 RSSI、
  *    按已记住的车机地址直连（autoConnect=false），连上即证明人在车旁；
  *  - 连上后保持链路：2 秒读一次 RSSI 判距离（同时探活），会话 5 分钟到期就地续期，
  *    断开则按 3→5→8→12→18→25→30 秒退避重连，绝不长时间失联；
@@ -349,7 +349,7 @@ public final class NearUnlockService extends Service {
         }
     }
 
-    // ==================== 长效连接（车机不广播 → 用主动建链本身当在场判据） ====================
+    // ==================== 长效连接（广播 RSSI 判在场 + 绑定地址直连） ====================
     /** 长效连接状态：linked 已连接 / probing 探测中 / paused 权限或蓝牙不可用。 */
     public static final String PREF_LINK_STATE = "link_state";
     public static final String PREF_LINK_AT = "link_at";

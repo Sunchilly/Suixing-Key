@@ -70,6 +70,24 @@ object CarApi {
 
     suspend fun bleProvision(ctx: Context): JSONObject = call(ctx, "bleEnsureKey", JSONObject().put("force", true))
 
+    /** 车机广播的是未解析地址，真实地址靠自动搜索/系统配对表/手填绑定。 */
+    suspend fun blePairedDevices(ctx: Context): JSONObject = call(ctx, "blePairedDevices")
+
+    suspend fun bleBindMac(ctx: Context, mac: String): JSONObject =
+        call(ctx, "bleBindMac", JSONObject().put("mac", mac))
+
+    /** 按已绑定地址做一次自动搜索/建链验证（不发控车指令）。 */
+    suspend fun bleAutoBind(ctx: Context): JSONObject = call(ctx, "bleAutoBind")
+
+    /** 手动搜索附近车机一次（只扫描列候选，不发指令、不自动绑定）。 */
+    suspend fun bleScanOnce(ctx: Context): JSONObject = call(ctx, "bleScanOnce")
+
+    /** 清除已绑定车机地址（绑错了用它恢复）。 */
+    suspend fun bleClearMac(ctx: Context): JSONObject = call(ctx, "bleClearMac")
+
+    /** 从本账号云端车辆/钥匙接口里找车机 BLE MAC 候选（找不到返回空）。 */
+    suspend fun bleCloudProbe(ctx: Context): JSONObject = call(ctx, "bleCloudProbe")
+
     suspend fun setAutoUnlock(ctx: Context, on: Boolean): JSONObject =
         call(ctx, "bleAutoUnlock", JSONObject().put("enable", on))
 

@@ -158,7 +158,7 @@ fun SxApp() {
                 androidx.compose.runtime.key(epoch) {
                     when (current) {
                         "status" -> StatusPage(onCredit = { current = "me" })
-                        "control" -> ControlPage(ctrlMode)
+                        "control" -> ControlPage(ctrlMode, onOpenLogin = { showLogin = true })
                         "trace" -> TracePage()
                         "maint" -> MaintPage()
                         else -> MinePage(onOpenLogin = { showLogin = true })

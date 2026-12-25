@@ -329,7 +329,25 @@ public class ApiBridge {
                     return (gate.isEmpty() ? BleBridge.cloudProvision(ctx)
                             : new JSONObject().put("ok", false).put("msg", gate)).toString();
                 }
-                case "bleEnsureKey": return BleBridge.ensureKey(ctx, p.optBoolean("force", false)).toString();
+                case "bleEnsureKey": {
+                    // 钥匙下载必须先过 wyl 令牌闸：过期就静默续期，续不上要明确提示重新登录，
+                    // 绝不能拿控车 token 去撞 registerSdk（服务端会返回 10102 Get user info failed）。
+                    boolean keyOk = false;
+                    try {
+                        com.changan.carctrl.key.DigitalKeyMaterial km =
+                                new com.changan.carctrl.key.DigitalKeyRepository(ctx).get();
+                        keyOk = !p.optBoolean("force", false) && km != null && km.isValid();
+                    } catch (Throwable ignored) {
+                    }
+                    if (!keyOk) {
+                        String gate = wylGate();
+                        if (!gate.isEmpty()) {
+                            return new JSONObject().put("ok", false).put("needWylLogin", true)
+                                    .put("msg", gate).toString();
+                        }
+                    }
+                    return BleBridge.ensureKey(ctx, p.optBoolean("force", false)).toString();
+                }
                 case "bleAutoUnlock": return BleBridge.autoUnlock(ctx, p.optBoolean("enable", false)).toString();
                 case "bleAutoLock": return BleBridge.autoLock(ctx, p.optBoolean("enable", false)).toString();
                 case "bleAutoInterval": return BleBridge.setAutoInterval(ctx, p.optLong("seconds", 60)).toString();
@@ -339,6 +357,8 @@ public class ApiBridge {
                 case "openAutoStart": return BleBridge.openAutoStart(ctx).toString();
                 case "bleSetMode": return BleBridge.setCtrlMode(ctx, p.optString("mode", "cloud")).toString();
                 case "bleBindMac": return BleBridge.bindMac(ctx, p.optString("mac", "")).toString();
+                case "blePairedDevices": return BleBridge.pairedDevices(ctx).toString();
+            case "bleScanOnce": return BleBridge.scanOnce(ctx).toString();
                 case "bleClearMac": return BleBridge.clearMac(ctx).toString();
                 case "bleAutoBind": return BleBridge.startAutoBind(ctx).toString();
                 case "bleCloudProbe": return cloudBleProbe().toString();
@@ -851,6 +871,21 @@ public class ApiBridge {
      */
     private JSONObject controlSmart(JSONObject p) throws Exception {
         String cmd = p.optString("cmd", p.optString("type", ""));
+        // 通道偏好为蓝牙、且该指令支持 BLE 直连时，先走蓝牙钥匙下发。
+        // 失败不静默改走云端（那会让用户在不知情下把指令发到网上），而是把失败原因交回页面，
+        // 由用户自己决定要不要切到「云端」通道重试；需要自动降级的调用方显式传 allowCloudFallback=true。
+        if ("ble".equalsIgnoreCase(sp.getString("ctrl_mode", "cloud"))
+                && com.changan.carctrl.ble.BleEngine.Command.from(cmd) != null) {
+            JSONObject br = BleBridge.exec(ctx, cmd);
+            br.put("channel", "ble");
+            if (br.optBoolean("ok", false)) return br;
+            if (!p.optBoolean("allowCloudFallback", false)) {
+                br.put("msg", "蓝牙下发未完成：" + br.optString("msg", "车辆未确认")
+                        + "（未自动改用云端，可切到「云端」通道后重试）");
+                return br;
+            }
+            Log.w(TAG, "蓝牙下发未完成，调用方允许降级走云端：" + br.optString("msg", ""));
+        }
         if (!sp.getString("qr_token", "").isEmpty() && !cmd.isEmpty()
                 && com.changan.carctrl.cloud.OpenApi.cmdOf(cmd) != null) {
             JSONObject oa = openApiControl(cmd);

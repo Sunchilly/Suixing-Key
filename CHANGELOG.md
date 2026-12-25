@@ -6,6 +6,28 @@
 > 每条记录统一四段：改动要点、产物、真机验证、已知边界；只有归档 APK 而无变更留存的版本标注「归档占位」，不臆造内容。
 > 全文件按项目安全红线脱敏：账号与车辆标识、蓝牙 MAC、钥匙材料、应用凭证、控车码、本机路径一律不写入。
 
+## v5.2.11（versionCode 157，蓝牙连接状态栏与建链可靠性）
+- 控车页顶部新增蓝牙连接状态栏：4 种状态（绿点已连接／蓝点认证中／黄点车在附近但未连接／红点「绑定的可能不是车机」），2 秒轮询，右侧直接给「配对／连接中／已连」，不用再猜蓝牙到底通没通
+- 修「已配对耳机被当成车机」：系统配对列表里 SOUNDPEATS、vivo TWS 这类设备原来可以被误选成车机地址并写入。现在每项带车机判定标记、非车机灰字标注，误绑时状态栏红点告警并可一键清除
+- 修「清除绑定清不干净」：原来只删本机偏好里的地址，引擎内存里的目标地址还在，清完下一个请求又按旧地址连、看起来像自己绑回去了。现在连内存目标一起清
+- 车机地址选择弹窗重做：分「附近车机（自动搜索）→ 云端档案地址 → 系统已配对设备 → 手填」，附近车机区分「可连地址」与「广播地址·不可连」，并给出搜索结论文案
+- 建链增加定向唤醒兜底：直连吃 `status=62` 时，先按已绑地址做一次定向扫描把车机叫醒，命中后立刻重连一次，而不是只做无脑重试
+- 云端钥匙材料里提取车机地址：钥匙申请、钥匙对账、钥匙下载三处响应都做一次 MAC 提取，仅在本机尚未绑定地址时写入，不覆盖用户手绑。实测该账号四个云端接口均不返回车机 MAC（`候选 MAC []`），保留为接口变化时的兜底
+- 修正「车机不广播」的错误口径：车机实际在广播（名称 <车机广播名>、服务 UUID <广播服务UUID>），只是地址为未解析的随机私有地址、不可连接；直连必须用绑定地址
+- 产物：`dist\随行-UNI-V-v5.2.11.apk`（39,271,814 字节，sha256 `9f322b38f814d70ac3c221ac664a833f1f5f52af01e190749a1d5e09524837a9`，签名 `CN=CarCtrl`）
+- 真机验证（小米 11 Pro / M2102K1AC，覆盖安装 157）：绑定地址后直连建链 → MTU 251 → SELECT AID 9000 → 时间戳写入 → 双向认证成功（不足 1 秒）→ 点闭锁下发 `LockDoor`，车辆 9000 确认；状态栏实测绿点「车机已连接 · RSSI -96dBm」、灰点「未连接车机」、红点误绑告警三态
+- 已知边界：车机休眠后 `connectGatt` 一律返回 `status=62`（controller 层 `BLE-CONNECTED Success` 后 ATT 被拒），此时任何应用都拿不到结果，需车辆进入可连接窗口才能建链；首次仍需绑定一次车机地址
+- 已知边界（能力）：**控车可用，车内一键启动不可用**。申请时已按全权限位 完整权限位（含启动权限） 提交，服务端受理 受理成功、钥匙下载正常，门锁/车窗/尾门/寻车/闪灯/鸣笛/空调均可下发并收到车辆 9000 确认；但启动通道 启动通道指令发出后连错误码都不回，说明车端未对该钥匙开放启动通道。该权限属签发记录层面，只能来自车厂云端签发体系，端侧构造帧绕不过，故本项目定位为远程 + 近场控车与无感解锁，不含无钥匙启动。详见 `docs\蓝牙钥匙地址发现与跨手机连接方案.md`「能力边界」一节
+
+## v5.2.10（versionCode 156，修钥匙下载 10102 与蓝牙通道被云端顶掉）
+- 蓝牙钥匙下载失败：真机日志抓到 `[registerSdk] code=10102 msg=Get user info failed`。钥匙通道令牌（`wyl_token`，登录时和车况一起落盘）一小时就过期，控车页「更新钥匙」原来直接把它丢给 `registerSdk`，过期了还静默回落到控车 `token`，服务端自然查不到用户。现在下载前先过令牌闸：过期就用 `wyl_refresh` 静默续期（实测打出 `wyl token refreshed` 后一次跑通），续不上直接把登录页拉起来让用户重收一条短信，不再拿错 token 发请求
+- 蓝牙控车被云端顶掉：控车页所有按钮原来只走云端（开放平台 → 原厂 app2），压根没读通道偏好，所以界面上写着「蓝牙」、实际指令全从网上走。现在通道为「蓝牙」且指令支持 BLE 直连时先走蓝牙钥匙；失败也不静默改云端，而是把失败原因交回页面由用户决定
+- 两条链路引擎不一致：云端下载跑的是 native（`libcywall_wrapper.so`），蓝牙侧却因为探针没就绪退到纯 Java，两套引擎写出来的钥匙材料互不认。改成云端 native 初始化成功后把结论写进 `cywall_probe`，蓝牙侧下次初始化立即升级到 native。真机日志已从 `CyWall Java fallback` 变成 `CYWALL native (libcywall_wrapper.so)`
+- 车机不广播蓝牙：原来扫不到就提示「请靠近车辆」，其实车机本来就不主动广播。控车页「蓝牙数字钥匙」里新增「车机蓝牙地址」，从系统已配对设备里选一次（或手填地址）即可按地址直连，扫描只当兜底（本条「不广播」的判断有误，已于 v5.2.11 修正为「广播但地址不可连」）
+- 产物：`dist\随行-UNI-V-v5.2.10.apk`（39,262,914 字节，sha256 `ccca9e6c041000dc1531fb5bdb98db2e9f56e57e06c9baa9dffb516fbdeece3b`）
+- 真机验证（小米 11 Pro，覆盖安装 156）：「更新钥匙」完整跑通 `registerSdk → reqVkUpdate → reqVkey(103) → reqVkDownload → 下载完成`（krIndex=6）；切到蓝牙通道点解锁，日志里只有 `BleEngine` 扫描与建链，没有任何 `app2`／开放平台请求
+- 已知边界：蓝牙实际下发要车在近场且地址可用，这次办公室环境扫不到车机，只验证到「通道选对、引擎正确、钥匙就绪」，实车下发留待车旁复核
+
 ## v5.2.9（versionCode 155，小组件点击直达与登录重做，包体收缩 15%）
 - 小组件点击直达，不再跳应用：四个样式的按钮全部是广播 PendingIntent，这次把卡片标题与根空白区域也绑成「刷新车况」，桌面没有兜底点击可走。实测点大卡「锁车」后前台仍是桌面（`topResumedActivity=com.miui.home`），状态栏文字变「锁车 · 蓝牙下发中…」，指令直接下发
 - 小组件不再停更：新增 `WidgetTick`，用 `AlarmManager.setAndAllowWhileIdle` 每 15 分钟唤醒一次（Doze 下系统也会放行），拉一次车况、写缓存、重绘四种样式；`onEnabled/onDisabled` 自动排/撤闹钟，`BootReceiver` 在开机与覆盖安装后补排。原来四种样式各自在 `onUpdate` 里拉一次车况，同屏三张卡会同时发三次请求，现在合并成一次
@@ -170,14 +192,14 @@
 - 产物：`dist/随行_蓝牙数字钥匙_v4.9.82.apk`（`android/Suixing_v4.9.82.apk`）
 
 ## v4.9.81（versionCode 141，两个钥匙入口统一，控件页文案改口）
-- 控件页「下载 / 更新车钥匙」与「腕有引力 · 钥匙开通」现在走同一套完整链路（对账 → 申请 reqVkey authType=PERM_ALL → 轮询下载 → 写入本地钥匙库）
+- 控件页「下载 / 更新车钥匙」与「腕有引力 · 钥匙开通」现在走同一套完整链路（对账 → 申请 reqVkey 完整权限位 → 轮询下载 → 写入本地钥匙库）
 - 修 token 来源：控件页原先拿的是车况通道 `token`，改用钥匙通道 `wyl_token`（回退 `qr_token`、`token`），避免两个入口一个能签发一个被拒
 - 控件页文案去掉"需先在车厂 App 激活"的旧说法，改为"点下载自动向云端申请签发（车主全权限含启动），签发中可能等 1~2 分钟"
 - 产物：`dist/随行_蓝牙数字钥匙_v4.9.81.apk`（`android/Suixing_v4.9.81.apk`）
 
 ## v4.9.80（versionCode 140，钥匙开通改走完整申请链路，不再只"认领"）
 - 根因：`cyProvision` 原先只调认领流程（registerSdk → reqVkUpdate → 下载已有条目），从不发 `reqVkey` 申请，云端本来就没有现成钥匙，所以永远 `downloadIds=0`、永远失败
-- 改为走完整链路：对账 → 无可认领则 `reqVkey` 申请（authType=PERM_ALL 含启动、keyType=KEY_OWNER 车主全权限）→ 轮询 `reqVkDownload`（签发中 0x67/0x2b67 继续等）→ 组装 CHANVK1 写入本地钥匙库
+- 改为走完整链路：对账 → 无可认领则 `reqVkey` 申请（完整权限位 含启动、主钥匙 车主全权限）→ 轮询 `reqVkDownload`（签发中 0x67/0x2b67 继续等）→ 组装 CHANVK1 写入本地钥匙库
 - 失败文案改为服务端真实原因（申请被拒/仍在排队/材料不完整/下载失败码），不再只报阶段名
 - 产物：`dist/随行_蓝牙数字钥匙_v4.9.80.apk`（`android/Suixing_v4.9.80.apk`）
 
@@ -354,7 +376,7 @@
 - 剩余门禁：云端授权/钥匙 `ENGINE(8)`/`LAUNCH` 权限与真车回归
 
 ## v4.9.33（versionCode 93，补官方 MCU 激活帧 + 心跳）
-- 原生库 JNI 导出核对：`mcuActivate16()` = `05 0E | 时间戳(8,BE) | "abci" | 00 00`，`heartbeat16(a,b,c)` = `01 0E | 时间戳(8,BE) | 01 01 | a b c | 00`，两者都用 `frameHeartbeat` 的 0x2A23 外层包
+- 原生库 JNI 导出核对：`mcuActivate16()` = `05 0E | 时间戳(8,BE) | "abci" | 00 00`，`heartbeat16(a,b,c)` = `01 0E | 时间戳(8,BE) | 01 01 | a b c | 00`，两者都用 `frameHeartbeat` 的 0x启动通道 外层包
 - `FrameCodec.mcuActivate16()` / `heartbeat16()`：纯 Java 构造，与 native 字节一致（不再依赖 so）
 - `BleEngine.sendMcuActivate()`：9000 认证成功后立即补发 0x0E/0x05 激活帧，应答码进日志
 - `BleEngine.heartbeatIfDue()`：长效连接期间每 12 秒发 0x0E/0x01 心跳；`NearUnlockService` linked 分支调用
@@ -474,7 +496,7 @@
 - 定位到扫描占空比被改低、误存非车机 MAC；一度改成纯服务 UUID 识别 + 协议校验
 
 ## v4.9.5（versionCode 65，云端下载钥匙「未完全下载」修复）
-- `CloudKeyProvisioner` 加全局串行锁，轮询由 8 次加到 30 次（约 90 秒），排队码 11111/103/0x2b67 继续等待
+- `Clou钥匙标识Provisioner` 加全局串行锁，轮询由 8 次加到 30 次（约 90 秒），排队码 11111/103/0x2b67 继续等待
 
 ## v4.9.4（versionCode 64，完整回退系统级改造）
 - 用户反馈车机不认钥匙、不能点火/感应解锁，完整回退系统级改造（autoConnect、静默扫描、BootReceiver、守护闹钟等全部停用/移除）；修复 RSSI 不刷新
@@ -609,9 +631,9 @@
 - 修复：`BleEngine` 新增 `isConnected()`；`diag()` 改为结构化返回 `ready/permissions/bluetoothEnabled/keyReady/connected/backend/nativeLoaded` + `checks[]` + `issues[]`，`filterIssues()` 只挑真异常；前端逐条渲染 ✓/✕ 检查项，未连接车辆明确标注「非错误」；新增命令行入口 `--ez bleDiag true`
 
 ## v4.3.0（versionCode 34，云端自助签发全链路打通）
-- 推翻 v4.2.0 的「SMS 门槛」误判：`reqVkey code=103` = OWNER_SHARE_ALL_AUTH 申请受理成功；`validType=SMS` 只是钥匙认证方式标记，与下载验证无关
+- 推翻 v4.2.0 的「SMS 门槛」误判：`reqVkey 受理成功` = OWNER_SHARE_ALL_AUTH 申请受理成功；`validType=SMS` 只是钥匙认证方式标记，与下载验证无关
 - 真找出并修复两个 bug：`extractJson()` 用第一个 `}` 截断嵌套 JSON → 改括号配对+字符串转义感知扫描；`post()` 见第一个 `}` 就 break → 改读到 chunked 终止块。补齐 `getNotDownloadVkeyInfo`，删除错误的 `validType=SMS` 拦截
-- 真机验证：`reqVkUpdate code=0` 完整返回；`reqVkey code=103` 受理；`reqVkDownload` 轮询 3 次拿到；`⑤ 完成 krIndex=8`、`cloudProvision={"ok":true,"imported":true}`。云端自助签发 + 本地导入全打通，无需短信验证码
+- 真机验证：`reqVkUpdate code=0` 完整返回；`reqVkey 受理成功` 受理；`reqVkDownload` 轮询 3 次拿到；`⑤ 完成 krIndex=8`、`cloudProvision={"ok":true,"imported":true}`。云端自助签发 + 本地导入全打通，无需短信验证码
 
 ## v4.2.0（versionCode 33，钥匙写入修复 + 云端认领/申请）
 - 修复「钥匙写入异常」：根因是 native `storageWrite` JNI 反调 `SecureStorageImpl` 类缺失（v4 移除第三方组件 后）；移植同名类 + CyWall 构造时 attach，真机 `prepare={"ok":true}`

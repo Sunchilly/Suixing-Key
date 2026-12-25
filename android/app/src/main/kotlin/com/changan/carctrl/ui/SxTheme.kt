@@ -44,6 +44,7 @@ object SxTokens {
     val warn = Color(0xFFE0A100)            // 提醒/风险
     val bleAccent = Color(0xFF0FA9C9)       // 蓝牙通道
     val bleAccentSoft = Color(0x1F0FA9C9)
+    val idleDot = Color(0xFF9AA3AF)          // 中性灰点：未连接/未就绪
     val scrim = Color(0x66000000)           // 图片/浮层遮罩
     val glassFillDark = Color(0x33FFFFFF)   // 车模悬浮胶囊（深色主题）
     val glassFillLight = Color(0x2E0B0E14)

@@ -386,25 +386,27 @@ public final class BleEngine {
             if (System.currentTimeMillis() >= deadline) break;
         }
 
-        // 3b) 广播不带任何车机特征（随机地址/无 UUID/无名称）时，探测信号很强的设备：
-        // 仅在没有任何已学/已配对/扫描候选时执行；只探测 RSSI >= -70 的近距设备，
-        // 避免把预算浪费在 -84 一类的陌生 BLE 设备上。仅 SELECT AID 返回 SGA 才认作车机。
-        if (ranked.isEmpty() && pairedCandidates.isEmpty() && learned.isEmpty() && !allHits.isEmpty()) {
+        // 3b) 广播不带可识别特征、或只带「未解析占位地址」时的兜底：
+        // 只探测未解析占位地址以外的、信号达标的设备；门槛 -90 覆盖车在几米外的弱信号，
+        // 未解析地址(01:00:00:xx)不消耗建链预算。仅 SELECT AID 返回 SGA 才认作车机。
+        if (!allHits.isEmpty()) {
             java.util.List<BleScanner.Hit> probes = new java.util.ArrayList<>();
             for (BleScanner.Hit h : allHits) {
-                if (h == null || h.address == null || h.rssi < -70) continue;
+                if (h == null || h.address == null) continue;
+                if (BleScanner.isUnresolvedAddress(h.address)) continue;
+                if (h.rssi == 0 || h.rssi < -90) continue;
                 if (tried.contains(h.address.toUpperCase(java.util.Locale.ROOT))) continue;
                 probes.add(h);
             }
             probes.sort((a, b) -> Integer.compare(b.rssi, a.rssi));
             int probed = 0;
             for (BleScanner.Hit hit : probes) {
-                if (probed >= 2) break;
+                if (probed >= 3) break;
                 long remain3 = deadline - System.currentTimeMillis();
                 if (remain3 < 3000L) break;
                 String mac = hit.address.toUpperCase(java.util.Locale.ROOT);
                 if (!tried.add(mac)) continue;
-                log("探测附近设备 " + mac + " RSSI=" + hit.rssi);
+                log("探测附近设备 " + mac + (hit.name == null ? "" : "(" + hit.name + ")") + " RSSI=" + hit.rssi);
                 long pb = Math.min(4000L, remain3 - 1500L);
                 if (pb < 1200L) break;
                 if (attemptConnect(m, mac, deadline, pb)) return connectSuccess(mac);
@@ -412,8 +414,15 @@ public final class BleEngine {
                 if (System.currentTimeMillis() >= deadline) break;
             }
         }
+        // 能扫到车机广播却连不上：说明广播地址是未解析的可解析私有地址，真实地址拿不到
+        boolean sawAdvert = BleScanner.lastAdvertRssi() != 0
+                && System.currentTimeMillis() - BleScanner.lastAdvertAt() < 15000L;
         return failConnect(lastAttemptError.isEmpty()
-                ? "未发现车辆广播，请靠近车辆或在「蓝牙钥匙 → 高级选项」绑定车机蓝牙地址" : lastAttemptError);
+                ? (sawAdvert
+                    ? "扫到车机广播（" + BleScanner.lastAdvertName() + " RSSI=" + BleScanner.lastAdvertRssi()
+                      + "），但其广播地址未解析、不可连接：请在「车机蓝牙地址」里绑定一次真实地址，之后按该地址直连"
+                    : "附近没搜到车机：车机熄火休眠后会停发广播，点「车机蓝牙地址」可自动搜索或手动绑一次真实地址")
+                : lastAttemptError);
     }
 
     /** 认证成功后收尾：自动绑定已通过本机数字钥匙认证的车机地址（进入地址池）并读一次 RSSI。 */
@@ -431,7 +440,7 @@ public final class BleEngine {
     }
 
     // ==================== 长效连接（auto-link） ====================
-    // 车机不主动广播，扫描拿不到 RSSI，所以「在场判据」只能由主动建链本身给出。
+    // 车机广播多为未解析地址：RSSI 可作在场判据，连接必须用绑定过的真实地址。
     // 这里提供：按地址直连、原地续期会话、链路探活读 RSSI。
 
     /** 按固定地址直连并完成认证，不扫描、不等广播；已认证且地址相同则直接复用。 */
@@ -960,6 +969,27 @@ public final class BleEngine {
             lastAttemptError = "连接车辆失败（" + mac + "）";
             log(lastAttemptError);
             closeAttempt();
+            // 车机不在可连接窗口时 connectGatt 直接吃 status=62：改成先定向扫描把它叫醒，
+            // 命中（车机开始应答）后立刻重连一次，这才是「手机发信号→车机唤醒→握手」的顺序。
+            long remainW = deadline - System.currentTimeMillis();
+            long wakeMs = Math.min(8000L, remainW - 4500L);
+            if (wakeMs >= 1500L && BleScanner.wakeVehicle(ctx, mac, wakeMs, this::log)) {
+                long remainR = deadline - System.currentTimeMillis();
+                long budget2 = Math.max(1500L, Math.min(5200L, remainR - 2500L));
+                if (budget2 >= 1500L) {
+                    client = new BleGattClient(ctx, this::log, mac);
+                    state = "connecting";
+                    log("唤醒成功，重连 " + mac + "（预算 " + budget2 + "ms）");
+                    if (client.connect(budget2)) {
+                        log("链路已建立 " + mac + "，开始 SELECT AID 校验");
+                        if (System.currentTimeMillis() < deadline) return handshake(m, deadline);
+                    } else {
+                        lastAttemptError = "唤醒后仍连接失败（" + mac + "）";
+                        log(lastAttemptError);
+                    }
+                    closeAttempt();
+                }
+            }
             return false;
         }
         log("链路已建立 " + mac + "，开始 SELECT AID 校验");

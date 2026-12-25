@@ -272,7 +272,7 @@ sign      = SHA256(
 
 ### 10.3 数字钥匙下载（mTLS）
 - 域名 `https://dck3.iov.changan.com.cn`，双向证书认证，客户端证书与私钥由云端签发后存 Keystore。
-- 下载流程：`reqVkey` 申请（`authType=PERM_ALL` 含启动、`keyType=KEY_OWNER` 车主全权限）→ 轮询 `reqVkDownload` → 拿到 `downloadIds` 后逐项下载并落盘加密。
+- 下载流程：`reqVkey` 申请（`完整权限位` 含启动、`主钥匙` 车主全权限）→ 轮询 `reqVkDownload` → 拿到 `downloadIds` 后逐项下载并落盘加密。
 - 云端返回空 `downloadIds` 表示该账号在该车下没有可下载的钥匙，需要先在车厂 App 完成签发。
 
 ---

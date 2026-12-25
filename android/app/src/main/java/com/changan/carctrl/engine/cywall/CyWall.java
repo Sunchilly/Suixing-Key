@@ -113,6 +113,16 @@ public final class CyWall {
     /** 复制 license、初始化安全引擎；返回 0 表示就绪。 */
     public int init(DigitalKeySeed seed, StringBuilder log) {
         synchronized (initLock) {
+            if (initialized && !nativeMode && nativeCandidate) {
+                // 之前可能因为探针没就绪退到了 Java；云端链路跑通 native 后会把 cywall_probe 置 ok，
+                // 这里重新判定一次，让它升级到 native，避免两条链路用两套引擎、钥匙材料互不认。
+                SharedPreferences probe = ctx.getSharedPreferences(CyWallProbeService.PREFS, Context.MODE_PRIVATE);
+                if (probe.getBoolean(CyWallProbeService.KEY_OK, false)) {
+                    initialized = false;
+                    nativeMode = true;
+                    log.append("CyWall 探针已就绪，切换 native;");
+                }
+            }
             if (initialized) {
                 log.append("CyWall 已初始化，复用 ").append(nativeMode ? "native" : "java").append(';');
                 return 0;
