@@ -11,10 +11,10 @@
 - 删除 WebView 承载：`MainActivity.java`（505 行）、Manifest 里的旧 activity 声明、通知点击跳转改到 `NativeMainActivity`；「我的」页按钮从「扫码登录（跳旧页）」改成「登录（开原生页）」
 - 删除前端资源：`web/index.html`（324 KB）、`web/js/three/{three.min,GLTFLoader,OrbitControls,meshopt_decoder}.js`、`web/server.js`（本地调试服务）、`web/3D/thumbs/`；`tools/prepare-assets.ps1` 不再铺 H5 与 js，只铺 3D 车型库、原生库与应用凭证
 - 仓库语言构成随之外科手术式收缩：HTML（23.9%）与 JavaScript（11.6%）归零，只剩 Kotlin（界面）、Java（业务桥与 BLE/云端）、C++/C（GL 内核与 libwebp）
-- 清掉分析残留命名：`DigitalKeyMaterial$$ExternalSyntheticBackport0` 换成正常工具类 `key/StrJoin.java`（等价 `String.join`），删除零引用的 `key/KeyDump.java`
+- 清掉历史自动生成命名的工具类：统一到 `key/StrJoin.java`（与 `String.join` 等价），删除零引用的 `key/KeyDump.java`
 - 删除 11 个零引用 drawable（`wg_btn_green/off/pink/purple`、`wg_circle_blue/green/orange/pink/purple`、`wg_btn_info`、`wg_gloss`）；车机功能码资料从 `web/reference/` 移到 `docs/reference/`
 - 代码与注释同步去 WebView 表述：`ApiBridge`、`BleBridge`、`CarApi`、`CarData` 全部改为「调用方 → dispatch / 桥 → 引擎」的口径
-- 产物：`dist/随行-UNI-V-v5.2.8.apk`，GitHub Release 资产 `Suixing-UNI-V-v5.2.8.apk`
+- 产物：`dist/随行-UNI-V-v5.2.8.apk`（45,968,990 字节，arm64-v8a，SHA-256 `8e9ee6ce…bb22b71`），GitHub Release 资产 `Suixing-UNI-V-v5.2.8.apk`；云端 run 51731425938 全绿，`apksigner` 核对签名 `CN=CarCtrl`（指纹 `7195ceb2…`）与本机一致，可直接覆盖升级；`update/update.json` 已回填真实 size 与 sha256
 - 真机已验证（192.168.1.13:39513）：覆盖安装后车况页（3D 车模、车牌、油量续航、车况速览）与「我的」正常；「重新登录」打开原生登录页；扫码页实测 `QrLogin: generate http=200 qid=… imgLen=1156`，二维码正常渲染并可刷新；「关闭」回到主界面无残留
 - 已知边界：短信登录要真实下发验证码才能走到 `loginAll` 成功分支，本轮只验到发码前的界面与参数校验；扫码登录要另一台设备上的引力域扫码确认，未在自动化里走完
 
