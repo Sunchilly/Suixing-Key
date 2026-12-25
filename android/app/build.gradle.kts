@@ -1,10 +1,34 @@
+import java.io.InputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val rootDir2 = rootProject.projectDir.parentFile            // 仓库根 Suixing-Key
-val keystoreFile = File(rootDir2, "local/signing/carctrl.jks")
+// 签名材料不入库：本地放 local/signing/keystore.properties，CI 由 GitHub Secrets 注入为同名文件
+val ksProps = Properties()
+run {
+    val f = File(rootDir2, "local/signing/keystore.properties")
+    if (f.exists()) {
+        val ins: InputStream = f.inputStream()
+        try {
+            ksProps.load(ins)
+        } finally {
+            ins.close()
+        }
+    }
+}
+fun signingValue(key: String, envName: String): String {
+    val v: String? = ksProps.getProperty(key)
+    if (v != null && v.isNotBlank()) return v
+    val e: String? = System.getenv(envName)
+    if (e != null && e.isNotBlank()) return e
+    return ""
+}
+val keystorePath = signingValue("storeFile", "SX_KEYSTORE").ifBlank { "local/signing/carctrl.jks" }
+val keystoreFile = File(rootDir2, keystorePath)
 
 android {
     namespace = "com.changan.carctrl"
@@ -23,8 +47,8 @@ android {
         applicationId = "com.changan.carctrl"
         minSdk = 26
         targetSdk = 37
-        versionCode = 152
-        versionName = "5.2.6"
+        versionCode = 153
+        versionName = "5.2.7"
 
         // 只发 arm64：CyWall 原生库仅有 arm64 版本，混入其它 ABI 会装不上
         ndk { abiFilters += listOf("arm64-v8a") }
@@ -49,9 +73,9 @@ android {
     signingConfigs {
         create("carctrl") {
             storeFile = keystoreFile
-            storePassword = "123456"
-            keyAlias = "carctrl"
-            keyPassword = "123456"
+            storePassword = signingValue("storePassword", "SX_STORE_PASSWORD")
+            keyAlias = signingValue("keyAlias", "SX_KEY_ALIAS").ifBlank { "carctrl" }
+            keyPassword = signingValue("keyPassword", "SX_KEY_PASSWORD")
         }
     }
 

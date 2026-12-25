@@ -1,0 +1,209 @@
+name: Android Release
+
+# 用仓库维护者本人的签名证书构建，证书只存在 GitHub Secrets 里：
+#   KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD / APPKEYS_JSON
+# 触发方式：打 tag（v5.2.7 形式）自动构建并发布；或在 Actions 页面手动 Run workflow。
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: '版本名，例如 5.2.7（留空则用 build.gradle.kts 里的值）'
+        required: false
+      version_code:
+        description: 'versionCode，例如 153（留空则用 build.gradle.kts 里的值）'
+        required: false
+      tag:
+        description: '发布 tag，例如 v5.2.7（留空则只构建不建 Release）'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GRADLE_VERSION: '9.5.0'
+  ANDROID_PLATFORM: 'android-37'
+  ANDROID_BUILD_TOOLS: '37.0.0'
+  ANDROID_NDK: '27.3.13750724'
+  CMAKE_VERSION: '3.31.6'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: 拉代码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: 安装 Android SDK 组件
+        run: |
+          set -e
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;${ANDROID_PLATFORM}" "build-tools;${ANDROID_BUILD_TOOLS}" \
+                     "ndk;${ANDROID_NDK}" "cmake;${CMAKE_VERSION}" > /dev/null
+          echo "sdk=${ANDROID_HOME}"
+
+      - name: 还原签名材料（只在 runner 本地存在，结束后随环境销毁）
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::缺少 KEYSTORE_BASE64，无法用维护者证书签名"
+            exit 1
+          fi
+          mkdir -p local/signing
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > local/signing/carctrl.jks
+          umask 077
+          {
+            echo "storeFile=local/signing/carctrl.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=carctrl"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > local/signing/keystore.properties
+
+      - name: 资源准备（H5、3D 车型库、原生库、应用凭证）
+        env:
+          SX_APPKEYS_JSON: ${{ secrets.APPKEYS_JSON }}
+        run: pwsh -NoProfile -File tools/prepare-assets.ps1
+
+      - name: 注入版本号
+        id: ver
+        run: |
+          set -e
+          if [ -n "${{ inputs.version_name }}" ]; then
+            VN="${{ inputs.version_name }}"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VN="${GITHUB_REF_NAME#v}"
+          else
+            VN=""
+          fi
+          VC="${{ inputs.version_code }}"
+          if [ -n "$VC" ]; then
+            sed -i -E "s/versionCode = [0-9]+/versionCode = $VC/" android/app/build.gradle.kts
+          fi
+          if [ -n "$VN" ]; then
+            sed -i -E "s/versionName = \"[^\"]*\"/versionName = \"$VN\"/" android/app/build.gradle.kts
+          fi
+          VC_REAL=$(grep -oP 'versionCode = \K[0-9]+' android/app/build.gradle.kts | head -1)
+          VN_REAL=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts | head -1)
+          echo "name=$VN_REAL" >> "$GITHUB_OUTPUT"
+          echo "code=$VC_REAL" >> "$GITHUB_OUTPUT"
+          echo "构建版本 v$VN_REAL（$VC_REAL）"
+
+      - name: 编译 Release
+        run: gradle -p android :app:assembleRelease --console=plain --no-daemon
+
+      - name: 整理产物
+        id: apk
+        run: |
+          set -e
+          VN="${{ steps.ver.outputs.name }}"
+          SRC=android/app/build/outputs/apk/release/app-release.apk
+          OUT="Suixing-UNI-V-v${VN}.apk"
+          cp "$SRC" "$OUT"
+          SIZE=$(stat -c%s "$OUT")
+          SHA=$(sha256sum "$OUT" | cut -d' ' -f1)
+          echo "file=$OUT" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "产物 $OUT  ${SIZE} 字节  sha256=$SHA"
+
+      - name: 上传构建产物（每次构建都能下载）
+        uses: actions/upload-artifact@v4
+        with:
+          name: Suixing-UNI-V-v${{ steps.ver.outputs.name }}
+          path: ${{ steps.apk.outputs.file }}
+          retention-days: 30
+
+      - name: 发布 Release
+        if: startsWith(github.ref, 'refs/tags/') || inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="${{ inputs.tag }}"
+          if [ -z "$TAG" ]; then TAG="v${{ steps.ver.outputs.name }}"; fi
+          if ! git rev-parse "$TAG" > /dev/null 2>&1; then
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
+          NOTES=$(python3 - <<'PY'
+          import re, pathlib
+          t = pathlib.Path('CHANGELOG.md').read_text(encoding='utf-8')
+          m = re.search(r'^## .*?\n(.*?)(?=^## |\Z)', t, re.S | re.M)
+          print((m.group(1).strip() if m else '自动构建产物'))
+          PY
+          )
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${{ steps.apk.outputs.file }}" --clobber
+            echo "$NOTES" > /tmp/notes.md
+            gh release edit "$TAG" --notes-file /tmp/notes.md
+          else
+            echo "$NOTES" > /tmp/notes.md
+            gh release create "$TAG" "${{ steps.apk.outputs.file }}" --title "随行 v${{ steps.ver.outputs.name }}" --notes-file /tmp/notes.md
+          fi
+
+      - name: 回填更新清单
+        if: startsWith(github.ref, 'refs/tags/') || inputs.tag != ''
+        env:
+          TAG_INPUT: ${{ inputs.tag }}
+        run: |
+          set -e
+          VN="${{ steps.ver.outputs.name }}"
+          VC="${{ steps.ver.outputs.code }}"
+          TAG="${TAG_INPUT:-v$VN}"
+          FILE="${{ steps.apk.outputs.file }}"
+          python3 - "$VN" "$VC" "$TAG" "$FILE" "${{ steps.apk.outputs.size }}" "${{ steps.apk.outputs.sha }}" <<'PY'
+          import json, sys, pathlib, datetime
+          vn, vc, tag, fname, size, sha = sys.argv[1:7]
+          p = pathlib.Path('update/update.json')
+          data = json.loads(p.read_text(encoding='utf-8'))
+          data.update({
+              'versionCode': int(vc),
+              'versionName': vn,
+              'apkUrl': f'https://github.com/Sunchilly/Suixing-Key/releases/download/{tag}/{fname}',
+              'sizeBytes': int(size),
+              'sha256': sha,
+              'pageUrl': 'https://github.com/Sunchilly/Suixing-Key/releases',
+              'publishedAt': datetime.date.today().isoformat(),
+          })
+          p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          print('update.json 已回填', vn, vc)
+          PY
+          git config user.name 'Suixing CI'
+          git config user.email 'ci@users.noreply.github.com'
+          if ! git diff --quiet update/update.json; then
+            git add update/update.json
+            git commit -m "chore(release): 回填 v$VN（$VC）更新清单"
+            git push origin HEAD:main
+          else
+            echo "清单无变化，跳过提交"
+          fi
+
+      - name: 清理签名材料
+        if: always()
+        run: rm -rf local/signing || true

@@ -1,13 +1,15 @@
 {
   "versionCode": 153,
   "versionName": "5.2.7",
-  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.6/Suixing-UNI-V-v5.2.6.apk",
-  "sizeBytes": 46105568,
-  "sha256": "2b06bbfed0933d518864faf073d754bf5cf9c1cc73aa42b127030ea1028171aa",
+  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.7/Suixing-UNI-V-v5.2.7.apk",
+  "sizeBytes": 0,
+  "sha256": "",
   "pageUrl": "https://github.com/Sunchilly/Suixing-Key/releases",
   "publishedAt": "2026-12-25",
   "notes": [
-    "联调自检：验证应用内更新链路",
-    "下载 → sha256 校验 → 交系统安装器"
+    "自动打包发布：打 tag 即由 GitHub Actions 用维护者证书签名出包、建 Release、回填更新清单",
+    "更新清单四源取最新，jsDelivr 缓存滞后也不会漏版本",
+    "安装包直连超时自动改走加速镜像重试",
+    "签名口令从源码移到本地属性文件与环境变量"
   ]
 }

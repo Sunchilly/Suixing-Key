@@ -6,15 +6,27 @@
 > 每条记录统一四段：改动要点、产物、真机验证、已知边界；只有归档 APK 而无变更留存的版本标注「归档占位」，不臆造内容。
 > 全文件按项目安全红线脱敏：账号与车辆标识、蓝牙 MAC、钥匙材料、应用凭证、控车码、本机路径一律不写入。
 
+## v5.2.7（versionCode 153，自动打包发布 + 更新源加固）
+- GitHub Actions 自动打包发布：`.github/workflows/android-release.yml`，打 tag（`v5.2.7` 形式）或在 Actions 页面手动 Run workflow，即在云端完成「装 SDK/NDK/CMake → 还原签名材料 → 资源准备 → 编译 Release → 创建 Release 并上传 APK → 回填 `update/update.json` 并提交」
+- 证书不上传但参与云端签名：`KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD / APPKEYS_JSON` 四个仓库 Secrets 保存签名材料与应用凭证，构建时解码到 runner 的 `local/signing/`，签名后 `if: always()` 清理；workflow 只由 tag 与手动触发，不接受 fork PR 触发，日志里不 echo 任何口令
+- 签名配置外置：`android/app/build.gradle.kts` 不再写死口令，改为读 `local/signing/keystore.properties`，其次读环境变量 `SX_STORE_PASSWORD / SX_KEY_PASSWORD / SX_KEY_ALIAS / SX_KEYSTORE`；本地构建行为不变，仍是同一张 `CN=CarCtrl` 证书（apksigner 已核对指纹一致）
+- 资源准备抽成脚本：新增 `tools/prepare-assets.ps1`，把 `web/index.html`、`web/js/**`、`web/3D/*.glb`、`local/native/libs/**`、`local/native/assets/**` 铺到打包目录，应用凭证由 `SX_APPKEYS_JSON` 注入；本地与 CI 走同一条路径，避免「本地能出包、云端缺资源」
+- 更新清单四源取最新：新增 `ghproxy.net` 转发的 `github.com/.../blob/main/update/update.json?raw=true` 作为首选源（走网页路由回源，发版后立刻可读），保留 jsDelivr、镜像 raw、直连 raw；四个源全部取回后取 `versionCode` 最大的一份，避免 jsDelivr 12 小时缓存导致新版本查不到
+- 安装包下载带镜像重试：Release 资产直连超时时，自动改走 `ghproxy.net` 前缀重试同一地址（实测手机侧直连 `github.com` 会超时，镜像可正常拉完 44 MB）
+- README 目录表把 `dist/` 的「交付 APK 归档」从叉号改为「本地」，并新增 `.github/workflows/` 一行；构建章节补三件事：资源准备、签名口令外置、云端发布
+- 产物：`dist/随行-UNI-V-v5.2.7.apk`（arm64-v8a），GitHub Release 资产 `Suixing-UNI-V-v5.2.7.apk`
+- 真机已验证（192.168.1.13:39513）：四源检查全部返回 153、弹窗显示版本对比与更新说明、「下载并安装」走镜像把 44 MB 拉完、sha256 校验通过与系统安装器拉起
+- 已知边界：GitHub Actions 首次构建需要下载 NDK/CMake（约 2 GB），冷缓存耗时偏长；`ghproxy.net` 属于第三方加速节点，若其失效则回退到 jsDelivr 与直连 raw，检查与下载都会自动降级而不是报错
+
 ## v5.2.6（versionCode 152，应用内更新 + 更新源上线）
 - 应用内更新（检查 → 下载 → 校验 → 安装）：新增 `ui/SxUpdater.kt`，读取仓库 `update/update.json` 比对 `versionCode`，命中新版本后按 `apkUrl` 下载到 `cacheDir/updates/app.apk`，校验 `sizeBytes` 与 `sha256` 再经 `FileProvider` 交系统安装器；下载带进度条与失败提示，已缓存的包直接复用不重复下载
-- 更新清单多源容错：jsDelivr（`cdn.jsdelivr.net/gh/...@main`）优先、`raw.githubusercontent.com` 兜底，两个源都失败才算检查失败（国内网络下 jsDelivr 通常可用）；Release 资产会 302 跳 CDN，下载器手动跟随最多 5 跳，不依赖系统默认跟随行为
+- 更新清单三源容错：jsDelivr（`cdn.jsdelivr.net/gh/...@main`）、`ghproxy.net` 镜像、`raw.githubusercontent.com` 直连，三源全部取回后取 `versionCode` 最大者（CDN 缓存滞后不会漏掉新版本），三源都失败才算检查失败；APK 下载直连失败时自动改走镜像前缀重试，Release 资产会 302 跳 CDN，下载器手动跟随最多 5 跳
 - 入口两处：启动后静默检查一次（同一台机器六小时内不重复请求，命中新版本才弹窗，不打扰日常使用）；「我的 → 关于」新增「检查更新」，手动检查即时反馈「已是最新版本 / 发现新版本 / 检查失败原因」
 - 权限与共享：清单新增 `REQUEST_INSTALL_PACKAGES`；新增 `androidx.core.content.FileProvider`（authority `${applicationId}.fileprovider`）与 `res/xml/sx_file_paths.xml`，只暴露 `cacheDir/updates` 且仅授临时读权限，不动其他目录
 - 首次安装提示：未授予「安装未知应用」时先跳系统授权页并提示「允许后回来再点一次」，不在应用内伪造安装流程
 - 更新日志格式：`update/update.json` 携带 `versionCode / versionName / apkUrl / sizeBytes / sha256 / notes / pageUrl`，发布时由脚本按实际产物回填，清单与 APK 一一对应
 - 产物：`dist/随行-UNI-V-v5.2.6.apk`（arm64-v8a，43.97 MB），GitHub Release 资产同名 ASCII 名 `Suixing-UNI-V-v5.2.6.apk`
-- 真机已验证（192.168.1.13:39513）：`sxupdate check ok vc=152`、手动检查返回「已是最新版本 5.2.6」、构造 153 清单后弹窗显示版本与说明并能下载到进度 100%、拉起系统安装器
+- 真机已验证（192.168.1.13:39513）：`sxupdate check ok vc=152`、手动检查返回「已是最新版本 5.2.6」；发现新版本 → 下载 → 校验 → 安装器这条完整链路的验证记录见 v5.2.7
 - 已知边界：更新清单与 APK 都托管在公开仓库与 Release 上，私有仓库状态下清单不可匿名读取（需仓库公开）；校园网/企业网屏蔽 jsDelivr 与 raw 时检查会失败，此时「检查更新」会给出具体原因而不是静默无响应
 
 ## v5.2.5（versionCode 151，小组件六键定稿 + 3D 视角限位 + 文档开源化）

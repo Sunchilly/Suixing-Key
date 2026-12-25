@@ -63,8 +63,9 @@
 | `web/API.md` | 云端接口与认证说明（路径、认证、字段全公开，凭证除外） | ✅ |
 | `update/update.json` | 应用内更新的版本清单（公开可读，发布时按产物回填） | ✅ |
 | `docs/` | 构建、安装、安全、协作规范 | ✅ |
-| `tools/` | 构建发布、存档回退、LOGO 生成、规范自检 | ✅ |
-| `dist/` | 交付 APK 归档 | ❌ |
+| `tools/` | 构建发布、资源准备、存档回退、LOGO 生成、规范自检 | ✅ |
+| `.github/workflows/` | 自动构建发布（tag 触发，用维护者证书签名） | ✅ |
+| `dist/` | 本机交付归档（发布流水线的本地副本，不入库；在线产物在 Releases） | 本地 |
 | `local/` | SDK、签名密钥、应用凭证、原生伴生库 | 部分 |
 
 第三方蓝牙安全组件（`libdkcore.so` / `libcywall_wrapper.so`）按二进制分发，源码不在本仓库；其 JNI 门面类保留原始命名空间，因为原生库通过 `RegisterNatives` 按全限定类名绑定，重命名会在运行期绑定失败。日常蓝牙控车使用纯 Java 协议栈（`engine.protocol.*`），不依赖这些二进制。
@@ -73,19 +74,24 @@
 
 ## 构建
 
-需要 JDK 17、本地最小 SDK（`local/android-sdk/`）、签名密钥（`local/signing/carctrl.jks`）与接口凭证（`local/keys/appkeys.json`）：
+需要 JDK 17、Android SDK（`platforms;android-37` / `build-tools;37.0.0`）、NDK `27.3.13750724`、CMake `3.31.6`，以及签名密钥（`local/signing/carctrl.jks`）与接口凭证（`local/keys/appkeys.json`）：
 
 ```powershell
+pwsh -File tools\prepare-assets.ps1                     # 把 web/ 与 local/native/ 铺到打包目录
 $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot'
 gradle -p android :app:assembleRelease
-adb install -r dist\随行-UNI-V-v5.2.5.apk
+adb install -r android\app\build\outputs\apk\release\app-release.apk
 ```
+
+签名口令不在源码里：本地放 `local/signing/keystore.properties`（`storeFile / storePassword / keyAlias / keyPassword`），也可以改用环境变量 `SX_STORE_PASSWORD`、`SX_KEY_PASSWORD`、`SX_KEY_ALIAS`、`SX_KEYSTORE`。
 
 发布一条命令走完「校验 CHANGELOG → 归档 APK → 提交 → 打 tag → 推送」：
 
 ```powershell
-pwsh -File tools\publish.ps1 -VerName 5.2.5 -VerCode 151
+pwsh -File tools\publish.ps1 -VerName 5.2.7 -VerCode 153
 ```
+
+也可以交给 GitHub Actions：打 tag（`v5.2.7`）即自动编译、用维护者证书签名、创建 Release、回填 `update/update.json`；证书与口令只存在于仓库 Secrets（`KEYSTORE_BASE64` / `STORE_PASSWORD` / `KEY_PASSWORD` / `APPKEYS_JSON`），构建机用完即销毁，日志与产物都不含密钥。手动触发在 Actions → Android Release → Run workflow。
 
 规范自检（编码规范、单行长度棘轮、密钥未入库、样式令牌、CHANGELOG 格式）：
 

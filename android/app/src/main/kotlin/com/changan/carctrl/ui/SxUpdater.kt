@@ -51,10 +51,18 @@ object SxUpdater {
     private const val REPO = "Suixing-Key"
     private const val PREFS = "sx_update"
 
-    /** 无需登录、可公开读取的清单地址，按顺序尝试 */
+    /** 无需登录、可公开读取的清单地址，按顺序尝试（国内网络对境外域名常被重置，故带加速镜像） */
     val MANIFEST_URLS = listOf(
+        // github.com 的 blob?raw=true 走网页路由回源，镜像层不做长缓存，发版后立刻可读
+        "https://ghproxy.net/https://github.com/$OWNER/$REPO/blob/main/update/update.json?raw=true",
         "https://cdn.jsdelivr.net/gh/$OWNER/$REPO@main/update/update.json",
+        "https://ghproxy.net/https://raw.githubusercontent.com/$OWNER/$REPO/main/update/update.json",
         "https://raw.githubusercontent.com/$OWNER/$REPO/main/update/update.json"
+    )
+
+    /** 安装包的加速前缀：直连失败时依次套用（GitHub Release 资产同样会被网络重置） */
+    private val MIRRORS = listOf(
+        "https://ghproxy.net/"
     )
 
     data class Info(
@@ -79,9 +87,11 @@ object SxUpdater {
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "-"
     }.getOrDefault("-")
 
-    /** 拉清单并解析；阻塞调用，请放在 IO 线程 */
+    /** 拉清单并解析；阻塞调用，请放在 IO 线程。多源全取，取 versionCode 最大者（CDN 缓存可能导致某源滞后） */
     fun check(ctx: Context): Result {
         var lastErr = "网络不可用"
+        var okCount = 0
+        var best: Info? = null
         for (u in MANIFEST_URLS) {
             try {
                 val txt = httpGet(u, 20000)
@@ -103,14 +113,16 @@ object SxUpdater {
                     notes = notes,
                     pageUrl = j.optString("pageUrl", "https://github.com/$OWNER/$REPO/releases")
                 )
+                okCount++
                 Log.i(TAG, "check ok src=$u vc=$vc name=${info.versionName} size=${info.sizeBytes}")
-                return Result(true, info, "")
+                if (best == null || info.versionCode > best!!.versionCode) best = info
             } catch (e: Exception) {
                 lastErr = e.message ?: e.javaClass.simpleName
                 Log.w(TAG, "check fail src=$u : $lastErr")
             }
         }
-        return Result(false, null, lastErr)
+        if (okCount == 0) return Result(false, null, lastErr)
+        return Result(true, best, "")
     }
 
     fun isNewer(ctx: Context, info: Info): Boolean = info.versionCode > currentCode(ctx)
@@ -126,10 +138,44 @@ object SxUpdater {
         }
         if (out.exists()) out.delete()
         require(info.apkUrl.isNotEmpty()) { "清单缺少 apkUrl" }
+        val candidates = ArrayList<String>()
+        candidates.add(info.apkUrl)
+        for (m in MIRRORS) candidates.add(m + info.apkUrl)
+        var lastErr: Exception? = null
+        for (u in candidates) {
+            try {
+                fetchTo(u, out, info.sizeBytes, onProgress)
+                lastErr = null
+                break
+            } catch (e: Exception) {
+                lastErr = e
+                Log.w(TAG, "download fail src=$u : ${e.message ?: e.javaClass.simpleName}")
+                if (out.exists()) out.delete()
+            }
+        }
+        if (lastErr != null) throw lastErr
+        if (out.length() <= 0) throw IllegalStateException("下载内容为空")
+        if (info.sizeBytes > 0 && out.length() != info.sizeBytes) {
+            Log.w(TAG, "size mismatch got=${out.length()} want=${info.sizeBytes}")
+        }
+        if (info.sha256.isNotEmpty()) {
+            val got = sha256(out)
+            if (got != info.sha256) {
+                out.delete()
+                throw IllegalStateException("校验不通过（sha256 不一致）")
+            }
+        }
+        Log.i(TAG, "download ok size=${out.length()} sha256=${info.sha256.ifEmpty { "skip" }}")
+        onProgress(100)
+        return out
+    }
+
+    /** 单次抓取到目标文件，边写边回调进度 */
+    private fun fetchTo(url: String, out: File, sizeHint: Long, onProgress: (Int) -> Unit) {
         var conn: HttpURLConnection? = null
         try {
-            conn = openFollowing(info.apkUrl, 30000)
-            val total = conn.contentLengthLong.takeIf { it > 0 } ?: info.sizeBytes
+            conn = openFollowing(url, 30000)
+            val total = conn.contentLengthLong.takeIf { it > 0 } ?: sizeHint
             conn.inputStream.use { ins ->
                 FileOutputStream(out).use { fos ->
                     val buf = ByteArray(256 * 1024)
@@ -153,20 +199,6 @@ object SxUpdater {
         } finally {
             conn?.disconnect()
         }
-        if (out.length() <= 0) throw IllegalStateException("下载内容为空")
-        if (info.sizeBytes > 0 && out.length() != info.sizeBytes) {
-            Log.w(TAG, "size mismatch got=${out.length()} want=${info.sizeBytes}")
-        }
-        if (info.sha256.isNotEmpty()) {
-            val got = sha256(out)
-            if (got != info.sha256) {
-                out.delete()
-                throw IllegalStateException("校验不通过（sha256 不一致）")
-            }
-        }
-        Log.i(TAG, "download ok size=${out.length()} sha256=${info.sha256.ifEmpty { "skip" }}")
-        onProgress(100)
-        return out
     }
 
     /** 拉起系统安装器；未授予「安装未知应用」时先跳到授权页 */
