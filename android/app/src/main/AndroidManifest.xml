@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.changan.carctrl">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- 电池优化白名单：后台应用内低功耗扫描保活（不涉及系统托管连接） -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- 应用内更新：下载新版本 APK 后交系统安装器 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="随行"
+        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/sx_network"
+        android:hardwareAccelerated="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <!-- 应用启动入口：原生 Compose 页（Kotlin + C++ GL） -->
+        <activity
+            android:name=".ui.NativeMainActivity"
+            android:exported="true"
+            android:label="随行"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 本机广播周期诊断入口：仅由 shell/root 通过 adb 触发，接收端二次校验 callingUid -->
+        <receiver
+            android:name=".ble.BeaconMeasureReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.changan.carctrl.MEASURE_BEACON" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".ble.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".engine.cywall.CyWallProbeService"
+            android:process=":cywallprobe"
+            android:exported="false" />
+
+        <service
+            android:name=".ble.NearUnlockService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <service
+            android:name=".ble.v2.V2PresenceService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!-- 启动入口已切到原生 Compose 页；旧 WebView 页保留为普通入口，便于对照与回退 -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <receiver
+            android:name=".WidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_carctrl_info" />
+            <!-- MIUI / 小米负一屏按分类归组（1 信息 / 2 工具），其他系统忽略 -->
+            <meta-data
+                android:name="miui.appwidget.category"
+                android:value="1" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetMiniProvider"
+            android:exported="true"
+            android:label="@string/widget_mini_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_mini_info" />
+            <meta-data
+                android:name="miui.appwidget.category"
+                android:value="1" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetBarProvider"
+            android:exported="true"
+            android:label="@string/widget_bar_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bar_info" />
+            <meta-data
+                android:name="miui.appwidget.category"
+                android:value="2" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetAcProvider"
+            android:exported="true"
+            android:label="@string/widget_ac_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ac_info" />
+            <meta-data
+                android:name="miui.appwidget.category"
+                android:value="2" />
+        </receiver>
+
+        <!-- 应用内更新的安装包共享：只暴露 cacheDir/updates，仅授临时读权限 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/sx_file_paths" />
+        </provider>
+    </application>
+</manifest>

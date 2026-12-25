@@ -1,0 +1,9 @@
+{
+  "appId": "",
+  "appSecret": "",
+  "refreshClient": "",
+
+  "_comment": "oaClientId/oaClientSecret 用于开放平台正规接入：填自己申请的应用凭据后，扫码 OAuth 用这对 key 签名，不再回退 native 串表。留空=沿用默认。",
+  "oaClientId": "",
+  "oaClientSecret": ""
+}

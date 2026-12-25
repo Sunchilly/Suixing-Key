@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面小组件 · 车况 + 车控（4×4）：与 App 内同一套冷白底 / 22dp 圆角 / 蓝色线性图标 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="15dp"
+    android:background="@drawable/wg_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/w_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="我的爱车"
+            android:textColor="#12161D"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/w_mode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/wg_pill"
+            android:paddingStart="10dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="5dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="云端"
+            android:textColor="#77818F"
+            android:textSize="10sp"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+
+    <!-- 车况区：点击整块刷新 -->
+    <LinearLayout
+        android:id="@+id/w_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="vertical"
+        android:background="@drawable/wg_card"
+        android:padding="12dp"
+        android:clickable="true"
+        android:focusable="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:weightSum="3">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="剩余油量"
+                    android:textColor="#77818F"
+                    android:textSize="9.5sp"
+                    android:includeFontPadding="false" />
+
+                <TextView
+                    android:id="@+id/w_fuel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="--"
+                    android:textColor="#12161D"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="可续航"
+                    android:textColor="#77818F"
+                    android:textSize="9.5sp"
+                    android:includeFontPadding="false" />
+
+                <TextView
+                    android:id="@+id/w_range"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="--"
+                    android:textColor="#0A84FF"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="总里程"
+                    android:textColor="#77818F"
+                    android:textSize="9.5sp"
+                    android:includeFontPadding="false" />
+
+                <TextView
+                    android:id="@+id/w_mileage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="--"
+                    android:textColor="#12161D"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="9dp"
+            android:layout_marginBottom="9dp"
+            android:background="#E1E7F1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="电瓶电压"
+                    android:textColor="#77818F"
+                    android:textSize="9.5sp"
+                    android:includeFontPadding="false" />
+
+                <TextView
+                    android:id="@+id/w_battery"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="--"
+                    android:textColor="#12161D"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center_horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="胎压 kPa"
+                    android:textColor="#77818F"
+                    android:textSize="9.5sp"
+                    android:includeFontPadding="false" />
+
+                <TextView
+                    android:id="@+id/w_tyres"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="--"
+                    android:textColor="#12161D"
+                    android:textSize="12sp"
+                    android:includeFontPadding="false" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/w_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="点车况区刷新 · 点按钮直接下发"
+        android:textColor="#77818F"
+        android:textSize="10.5sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:weightSum="3">
+
+        <TextView
+            android:id="@+id/w_btn_unlock"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_unlock"
+            android:drawablePadding="5dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="解锁"
+            android:textColor="#0A5AD6"
+            android:textSize="11sp"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/w_btn_lock"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_lock"
+            android:drawablePadding="5dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="锁车"
+            android:textColor="#0A5AD6"
+            android:textSize="11sp"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/w_btn_engine"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_engine"
+            android:drawablePadding="5dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="启动"
+            android:textColor="#0A5AD6"
+            android:textSize="11sp"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal"
+        android:weightSum="3">
+
+        <TextView
+            android:id="@+id/w_btn_engineoff"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_engineoff"
+            android:drawablePadding="4dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="熄火"
+            android:textColor="#0A5AD6"
+            android:textSize="11sp"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/w_btn_trunk"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_trunk"
+            android:drawablePadding="4dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="开尾门"
+            android:textColor="#0A5AD6"
+            android:textSize="11sp"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/w_btn_find"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_find"
+            android:drawablePadding="4dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="鸣笛寻车"
+            android:textColor="#0A5AD6"
+            android:textSize="11sp"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面小组件 · 横条（4×2）：四个高频控车按钮，同一套白底描边 + 蓝色线性图标 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="12dp"
+    android:background="@drawable/wg_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/b_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="我的爱车"
+            android:textColor="#12161D"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/b_mode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/wg_pill"
+            android:paddingStart="8dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="3dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="云端"
+            android:textColor="#77818F"
+            android:textSize="9sp"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:weightSum="4">
+
+        <TextView
+            android:id="@+id/b_unlock"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="7dp"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_unlock"
+            android:drawablePadding="4dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="解锁"
+            android:textColor="#0A5AD6"
+            android:textSize="10sp"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/b_lock"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="7dp"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_lock"
+            android:drawablePadding="4dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="锁车"
+            android:textColor="#0A5AD6"
+            android:textSize="10sp"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/b_find"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="7dp"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_find"
+            android:drawablePadding="4dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="寻车"
+            android:textColor="#0A5AD6"
+            android:textSize="10sp"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/b_trunk"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:background="@drawable/wg_btn"
+            android:drawableTop="@drawable/wg_ic_trunk"
+            android:drawablePadding="4dp"
+            android:paddingTop="7dp"
+            android:gravity="center"
+            android:text="开尾门"
+            android:textColor="#0A5AD6"
+            android:textSize="10sp"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/b_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:text=""
+        android:textColor="#8A939F"
+        android:textSize="9.5sp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false" />
+    <!-- 保留 id 供代码引用（尾门开启状态会同步写回按钮文字，这里留隐藏占位兼容旧逻辑） -->
+    <TextView
+        android:id="@+id/b_trunk_label"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone" />
+</LinearLayout>

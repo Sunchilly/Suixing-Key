@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 随行：云端网关与媒体 CDN 混用 http/https，媒体图片走 http 直链下载，
+     这里放行明文（仅本机自用客户端），账号与控车令牌仍走 https 网关 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

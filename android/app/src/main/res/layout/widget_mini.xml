@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 桌面小组件 · 迷你（2×2）：标题 + 一键启动/熄火 + 油量续航 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/m_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="11dp"
+    android:background="@drawable/wg_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/m_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:text="我的爱车"
+            android:textColor="#12161D"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/m_mode"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/wg_pill"
+            android:paddingStart="8dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="3dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="云端"
+            android:textColor="#77818F"
+            android:textSize="9sp"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+
+    <!-- 启动/熄火：两个同位置按钮，按状态切换显隐 -->
+    <FrameLayout
+        android:layout_width="66dp"
+        android:layout_height="66dp"
+        android:layout_marginTop="7dp">
+
+        <TextView
+            android:id="@+id/m_btn"
+            android:layout_width="66dp"
+            android:layout_height="66dp"
+            android:background="@drawable/wg_circle_soft"
+            android:drawableTop="@drawable/wg_ic_engine"
+            android:drawablePadding="1dp"
+            android:gravity="center"
+            android:text="启动"
+            android:textColor="#0A6BD6"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/m_btn_stop"
+            android:layout_width="66dp"
+            android:layout_height="66dp"
+            android:background="@drawable/wg_circle_off"
+            android:drawableTop="@drawable/wg_ic_engineoff"
+            android:drawablePadding="1dp"
+            android:gravity="center"
+            android:text="熄火"
+            android:textColor="#0A5AD6"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            android:includeFontPadding="false" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:orientation="horizontal"
+        android:weightSum="2">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="油量"
+                android:textColor="#77818F"
+                android:textSize="9sp"
+                android:includeFontPadding="false" />
+            <TextView
+                android:id="@+id/m_fuel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="--"
+                android:textColor="#12161D"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="续航"
+                android:textColor="#77818F"
+                android:textSize="9sp"
+                android:includeFontPadding="false" />
+            <TextView
+                android:id="@+id/m_range"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="--"
+                android:textColor="#0A84FF"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/m_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:text=""
+        android:textColor="#8A939F"
+        android:textSize="9sp"
+        android:gravity="center"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:includeFontPadding="false" />
+</LinearLayout>

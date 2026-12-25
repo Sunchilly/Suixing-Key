@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小组件按钮：浅主色底、无描边、14dp 圆角。白卡上再叠一层白块会显脏，
+     改成淡淡的主色块 + 主色字，和 App 内的胶囊按钮是同一套语言 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <solid android:color="#DCE9FF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <solid android:color="#EFF4FE" />
+        </shape>
+    </item>
+</selector>

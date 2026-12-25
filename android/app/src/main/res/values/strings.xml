@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">随行</string>
+    <!-- 备注说明 / 免责声明：分享安装包时随包附带的说明文本 -->
+    <string name="disclaimer">仅供个人学习与技术参考，非官方产品；请在下载后 24 小时内删除。</string>
+    <string name="widget_label">车况与车控 · 大卡</string>
+    <string name="widget_desc">大卡：实时车况（油量/续航/里程/电瓶/胎压）+ 解锁、锁车、启动、尾门、鸣笛寻车；点车况区刷新，点按钮直接控车</string>
+    <string name="widget_mini_label">一键启动 · 迷你</string>
+    <string name="widget_mini_desc">迷你圆钮：一键远程启动/熄火切换，附油量续航；点圆钮直接控车，点卡片刷新车况</string>
+    <string name="widget_bar_label">四键快捷 · 横条</string>
+    <string name="widget_bar_desc">快捷条：解锁、锁车、寻车、尾门四个圆钮，点一下直接下发指令，无需打开 APP</string>
+    <string name="widget_ac_label">座舱空调 · 温度</string>
+    <string name="widget_ac_desc">空调控制：显示车内温度、车外温度与设定温度，支持降温、升温、一键开/关空调，无需打开 APP</string>
+</resources>
