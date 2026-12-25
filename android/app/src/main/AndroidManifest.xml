@@ -76,7 +76,14 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
-        <receiver
+                <receiver
+            android:name=".WidgetTick"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.changan.carctrl.action.WIDGET_TICK" />
+            </intent-filter>
+        </receiver>
+    <receiver
             android:name=".WidgetProvider"
             android:exported="true"
             android:label="@string/widget_label">

@@ -499,6 +499,126 @@ public final class WidgetLogic {
         } catch (Exception e) { Log.w(TAG, "refreshAll", e); }
     }
 
+    /** 四种样式的类表：凡是「刷新所有卡片」的动作都照这个顺序走。 */
+    static final Class<?>[] ALL_PROVIDERS = { WidgetProvider.class, WidgetMiniProvider.class,
+            WidgetBarProvider.class, WidgetAcProvider.class };
+
+    /** 心跳周期：Doze 下系统允许每 9~15 分钟唤醒一次，取 15 分钟既不耗电也不至于让卡片停住。 */
+    static final long TICK_MS = 15 * 60 * 1000L;
+
+    /** 开机/应用更新后由广播调用：桌面上还有卡片就补排心跳并重画一次。 */
+    public static void keepAlive(Context ctx) {
+        if (ctx == null) return;
+        try {
+            if (hasAnyWidget(ctx)) {
+                scheduleTick(ctx);
+                renderAll(ctx);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 桌面上是否还挂着任意一种样式；全撤掉就停闹钟，不留后台唤醒。 */
+    static boolean hasAnyWidget(Context ctx) {
+        try {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+            for (Class<?> p : ALL_PROVIDERS) {
+                int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, p));
+                if (ids != null && ids.length > 0) return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
+    }
+
+    private static PendingIntent tickPi(Context ctx) {
+        Intent it = new Intent(ctx, WidgetTick.class);
+        it.setAction(WidgetTick.ACTION_TICK);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (android.os.Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(ctx, 0x7E1, it, flags);
+    }
+
+    /**
+     * 排下一跳心跳。用 setAndAllowWhileIdle 而不是 updatePeriodMillis：
+     * 前者在 Doze 里也会被放行，后者会被系统一路推迟到「卡片看起来死掉」。
+     */
+    static void scheduleTick(Context ctx) {
+        try {
+            android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME,
+                    android.os.SystemClock.elapsedRealtime() + TICK_MS, tickPi(ctx));
+        } catch (Throwable e) {
+            Log.w(TAG, "scheduleTick", e);
+        }
+    }
+
+    static void cancelTick(Context ctx) {
+        try {
+            android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am != null) am.cancel(tickPi(ctx));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 只读缓存重画四种样式，不联网：冷启动、心跳占位、切换通道时用，避免卡片先白一下。 */
+    static void renderAll(Context ctx) {
+        for (Class<?> p : ALL_PROVIDERS) refreshAll(ctx, p, null);
+    }
+
+    /** 把一条状态文案写到该样式所有实例上。 */
+    static void setStatusAll(Context ctx, String label) {
+        try {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+            for (Class<?> p : ALL_PROVIDERS) {
+                int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, p));
+                if (ids == null) continue;
+                for (int id : ids) setStatus(ctx, id, label);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * 一次网络请求刷新全部样式。
+     * 原来每种样式各自在 onUpdate 里拉一次车况，桌面上放了三种卡就会同时发三次请求，
+     * 既慢又容易被云端限流；这里合并成一次，成功后统一重绘。
+     */
+    static void refreshAllProvidersStatus(Context ctx, BroadcastReceiver.PendingResult pr) {
+        renderAll(ctx);
+        final Runnable finishPr = finishOnce(pr);
+        TASK_POOL.execute(() -> {
+            boolean ok = false;
+            String err = null;
+            try {
+                String raw = new ApiBridge(ctx, 8000).dispatch("status", new JSONObject());
+                JSONObject out = new JSONObject(raw == null ? "{}" : raw);
+                if (out.has("error")) err = out.optString("error", "获取车况失败");
+                else {
+                    JSONObject car = out.optJSONObject("carStatus");
+                    if (car == null || car.length() == 0) err = "车况数据为空";
+                    else {
+                        saveCarStatus(ctx, car);
+                        ok = true;
+                    }
+                }
+            } catch (Exception e) {
+                err = e.getMessage() == null ? "网络异常" : e.getMessage();
+                Log.w(TAG, "widget tick refresh failed", e);
+            }
+            try {
+                String time = new SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date());
+                setStatusAll(ctx, ok ? ("车况已更新 " + time) : ("车况刷新失败 " + time));
+                renderAll(ctx);
+                if (!ok && err != null) Log.w(TAG, "小组件刷新失败：" + err);
+            } finally {
+                finishPr.run();
+            }
+        });
+        finishPr.run();
+    }
+
     static double num(JSONObject o, String... keys) {
         for (String k : keys) {
             try {

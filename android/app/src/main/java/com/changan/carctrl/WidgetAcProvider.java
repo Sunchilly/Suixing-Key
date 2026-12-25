@@ -17,8 +17,21 @@ public class WidgetAcProvider extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
         Context app = context.getApplicationContext();
         for (int id : ids) render(app, mgr, id);
-        if (ids != null && ids.length > 0)
-            WidgetLogic.refreshStatus(app, WidgetAcProvider.class, WidgetLogic.goAsyncSafely(this));
+        if (ids != null && ids.length > 0) {
+            WidgetLogic.refreshAllProvidersStatus(app, null);
+            WidgetLogic.scheduleTick(app);
+        }
+    }
+
+    @Override
+    public void onEnabled(Context context) {
+        WidgetLogic.scheduleTick(context.getApplicationContext());
+    }
+
+    @Override
+    public void onDisabled(Context context) {
+        Context app = context.getApplicationContext();
+        if (!WidgetLogic.hasAnyWidget(app)) WidgetLogic.cancelTick(app);
     }
 
     @Override

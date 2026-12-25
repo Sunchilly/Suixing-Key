@@ -20,7 +20,22 @@ public class WidgetProvider extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
         Context app = context.getApplicationContext();
         for (int id : ids) render(app, mgr, id);
-        if (ids != null && ids.length > 0) WidgetLogic.refreshStatus(app, WidgetProvider.class, WidgetLogic.goAsyncSafely(this));
+        if (ids != null && ids.length > 0) {
+            // 合并刷新：四种样式共用一次车况请求，避免同屏多卡各拉一次
+            WidgetLogic.refreshAllProvidersStatus(app, null);
+            WidgetLogic.scheduleTick(app);
+        }
+    }
+
+    @Override
+    public void onEnabled(Context context) {
+        WidgetLogic.scheduleTick(context.getApplicationContext());
+    }
+
+    @Override
+    public void onDisabled(Context context) {
+        Context app = context.getApplicationContext();
+        if (!WidgetLogic.hasAnyWidget(app)) WidgetLogic.cancelTick(app);
     }
 
     @Override
@@ -69,6 +84,9 @@ public class WidgetProvider extends AppWidgetProvider {
             v.setTextColor(R.id.w_mode, ble ? 0xFF0A84FF : 0xFF77818F);
             v.setOnClickPendingIntent(R.id.w_mode, WidgetLogic.pi(ctx, WidgetProvider.class, widgetId, 8, WidgetLogic.ACTION_MODE, null));
             v.setOnClickPendingIntent(R.id.w_info, WidgetLogic.pi(ctx, WidgetProvider.class, widgetId, 9, WidgetLogic.ACTION_REFRESH, null));
+            // 标题与整卡空白区域也绑成「刷新车况」：不给系统留兜底点击（否则部分桌面会当成「打开应用」）
+            v.setOnClickPendingIntent(R.id.w_title, WidgetLogic.pi(ctx, WidgetProvider.class, widgetId, 9, WidgetLogic.ACTION_REFRESH, null));
+            v.setOnClickPendingIntent(R.id.w_root, WidgetLogic.pi(ctx, WidgetProvider.class, widgetId, 9, WidgetLogic.ACTION_REFRESH, null));
             // 2 行 × 3 列严格对齐；命令索引见 WidgetLogic.CMD_FIXED（0解锁 1锁车 2启动 3尾门 4寻车 5熄火）
             int[] views = { R.id.w_btn_unlock, R.id.w_btn_lock, R.id.w_btn_engine,
                     R.id.w_btn_engineoff, R.id.w_btn_trunk, R.id.w_btn_find };

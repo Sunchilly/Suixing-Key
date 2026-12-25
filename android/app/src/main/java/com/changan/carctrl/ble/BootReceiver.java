@@ -28,6 +28,12 @@ public final class BootReceiver extends BroadcastReceiver {
             return;
         }
         Context ctx = context.getApplicationContext();
+        // 桌面小组件心跳：重启后系统侧的闹钟会被清空，这里补排一次，卡片才不会停在上次的数据
+        try {
+            com.changan.carctrl.WidgetLogic.keepAlive(ctx);
+        } catch (Throwable t) {
+            Log.w(TAG, "恢复小组件心跳失败 " + t);
+        }
         SharedPreferences sp = ctx.getSharedPreferences("dk_vkey", Context.MODE_PRIVATE);
         boolean near = sp.getBoolean(NearUnlockService.PREF_ENABLED, false);
         boolean lock = sp.getBoolean(NearUnlockService.PREF_AUTO_LOCK, false);

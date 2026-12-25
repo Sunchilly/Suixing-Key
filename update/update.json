@@ -1,15 +1,16 @@
 {
-  "versionCode": 154,
-  "versionName": "5.2.8",
-  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.8/Suixing-UNI-V-v5.2.8.apk",
-  "sizeBytes": 45968990,
-  "sha256": "8e9ee6cee11546040291cc18016f589eb1352f7f2448833dfefc94052bb22b71",
+  "versionCode": 155,
+  "versionName": "5.2.9",
+  "apkUrl": "https://github.com/Sunchilly/Suixing-Key/releases/download/v5.2.9/Suixing-UNI-V-v5.2.9.apk",
+  "sizeBytes": 0,
+  "sha256": "",
   "pageUrl": "https://github.com/Sunchilly/Suixing-Key/releases",
   "publishedAt": "2026-12-25",
   "notes": [
-    "登录改成原生页面：短信验证码与扫码都在 App 内完成，不再有网页壳",
-    "彻底移除 WebView 与前端 HTML/JS 资源",
-    "清理零引用代码、历史遗留命名与冗余图标",
-    "更新清单四源取最新，安装包下载自动走镜像"
+    "桌面小组件点击直达控车，点卡片空白只刷新车况，不再跳应用",
+    "小组件新增 15 分钟心跳，待机与杀进程后也会按时刷新数据",
+    "登录页重做：明确提示使用引力域注册号码，新增协议勾选",
+    "应用内新增用户协议与免责声明，仓库补 MIT 许可与免责说明",
+    "开启代码压缩与资源收缩，安装包从 43.8MB 降到 37.4MB"
   ]
 }

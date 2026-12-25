@@ -15,7 +15,21 @@ public class WidgetBarProvider extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
         Context app = context.getApplicationContext();
         for (int id : ids) render(app, mgr, id);
-        if (ids != null && ids.length > 0) WidgetLogic.refreshStatus(app, WidgetBarProvider.class, WidgetLogic.goAsyncSafely(this));
+        if (ids != null && ids.length > 0) {
+            WidgetLogic.refreshAllProvidersStatus(app, null);
+            WidgetLogic.scheduleTick(app);
+        }
+    }
+
+    @Override
+    public void onEnabled(Context context) {
+        WidgetLogic.scheduleTick(context.getApplicationContext());
+    }
+
+    @Override
+    public void onDisabled(Context context) {
+        Context app = context.getApplicationContext();
+        if (!WidgetLogic.hasAnyWidget(app)) WidgetLogic.cancelTick(app);
     }
 
     @Override
@@ -51,12 +65,20 @@ public class WidgetBarProvider extends AppWidgetProvider {
             boolean ble = WidgetLogic.bleMode(ctx);
             v.setTextViewText(R.id.b_mode, ble ? "蓝牙 ⇄" : "云端 ⇄");
             v.setTextColor(R.id.b_mode, ble ? 0xFF0A84FF : 0xFF77818F);
-            v.setOnClickPendingIntent(R.id.b_mode, WidgetLogic.pi(ctx, WidgetBarProvider.class, widgetId, 8, WidgetLogic.ACTION_MODE, null));
+            v.setOnClickPendingIntent(R.id.b_mode,
+                    WidgetLogic.pi(ctx, WidgetBarProvider.class, widgetId, 8, WidgetLogic.ACTION_MODE, null));
+            // 标题与空白区域同样绑刷新，杜绝桌面把空白点击当成「打开应用」
+            v.setOnClickPendingIntent(R.id.b_title,
+                    WidgetLogic.pi(ctx, WidgetBarProvider.class, widgetId, 9, WidgetLogic.ACTION_REFRESH, null));
+            v.setOnClickPendingIntent(R.id.b_root,
+                    WidgetLogic.pi(ctx, WidgetBarProvider.class, widgetId, 9, WidgetLogic.ACTION_REFRESH, null));
             // 按钮索引：0 解锁 1 锁车 4 寻车 3 尾门(切换)
             int[] ids = { R.id.b_unlock, R.id.b_lock, R.id.b_find, R.id.b_trunk };
             int[] idxs = { 0, 1, 4, 3 };
             for (int i = 0; i < ids.length; i++) {
-                v.setOnClickPendingIntent(ids[i], WidgetLogic.pi(ctx, WidgetBarProvider.class, widgetId, idxs[i], WidgetLogic.ACTION_CMD, new int[]{ idxs[i] }));
+                v.setOnClickPendingIntent(ids[i],
+                        WidgetLogic.pi(ctx, WidgetBarProvider.class, widgetId, idxs[i],
+                                WidgetLogic.ACTION_CMD, new int[]{ idxs[i] }));
             }
             mgr.updateAppWidget(widgetId, v);
         } catch (Exception e) {

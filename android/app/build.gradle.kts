@@ -47,8 +47,8 @@ android {
         applicationId = "com.changan.carctrl"
         minSdk = 26
         targetSdk = 37
-        versionCode = 154
-        versionName = "5.2.8"
+        versionCode = 155
+        versionName = "5.2.9"
 
         // 只发 arm64：CyWall 原生库仅有 arm64 版本，混入其它 ABI 会装不上
         ndk { abiFilters += listOf("arm64-v8a") }
@@ -81,7 +81,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // 开启 R8 压缩与资源收缩：业务侧只保留组件、JNI 与钥匙工具类（见 proguard-rules.pro），
+            // 其余未引用代码与资源在打包阶段去掉，安装包随之变小，功能不变。
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             signingConfig = signingConfigs.getByName("carctrl")
         }
     }
