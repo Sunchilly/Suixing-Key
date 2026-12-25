@@ -44,6 +44,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.changan.carctrl.ui.feature.status.StatusPage
+import com.changan.carctrl.ui.feature.control.ControlPage
+import com.changan.carctrl.ui.feature.trace.TracePage
+import com.changan.carctrl.ui.feature.maint.MaintPage
+import com.changan.carctrl.ui.feature.mine.MinePage
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.Dispatchers
