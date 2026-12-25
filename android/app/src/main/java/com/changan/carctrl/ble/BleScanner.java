@@ -35,7 +35,7 @@ public final class BleScanner {
     public static final String K_SAVED_MAC = "vehicle_mac";
     /** 已通过车机协议校验（SELECT AID 返回 SGA）的车辆地址池，新的在前，最多保留 6 个，避免单地址被误清后永久连错。 */
     public static final String K_SAVED_MACS = "vehicle_macs";
-    /** 长安/深蓝车机 BLE MAC 的厂商 OUI（3 字节，全车系识别依据，非单车地址；v4.7.2 与本机历史车机均命中）。 */
+    /** 长安/深蓝车机 BLE MAC 的厂商 OUI（3 字节，全车系识别依据，非单车地址）。 */
     public static final String VEHICLE_OUI_PREFIX = "<车机厂商号段>";
     /** 所有扫描串行化：避免后台近车扫描与手动建链扫描同时 startScan 导致 MIUI/Android 扫描失败或 GATT 建链被挤掉。 */
     private static final java.util.concurrent.locks.ReentrantLock SCAN_LOCK =
@@ -73,12 +73,12 @@ public final class BleScanner {
     }
 
     /**
-     * 车机 BLE 广播里自报的服务 UUID（<广播服务标识>，实测车机广播包 mServiceUuids=[<广播服务标识>-...]）。
-     * 这是「车在附近」最可靠的判据：广播必然带它，而连上后才出现的 GATT 特征 UUID 不会出现在广播里。
+     * 车机 BLE 广播里自报的服务 UUID（<广播服务标识>）。
+     * 这是「车在附近」最可靠的判据：广播必然带它，而连上后才出现的特征 UUID 不会出现在广播里。
      */
     public static final UUID ADVERT_UUID = UUID.fromString("<UUID>");
 
-    /** 广播名称是否像车机（不含单车地址，仅品牌/车系/钥匙标识关键词）。<车机广播标识> 为车机实测广播名。 */
+    /** 广播名称是否像车机（不含单车地址，仅品牌/车系/钥匙标识关键词）。 */
     public static boolean isVehicleName(String name) {
         if (name == null) return false;
         String n = name.toUpperCase(Locale.ROOT);
@@ -438,8 +438,8 @@ public final class BleScanner {
     /**
      * 带硬件过滤的扫描（MIUI 灭屏/后台对「无过滤扫描」有丢弃限制，带 ScanFilter 走系统硬件过滤通道）。
      * 过滤器为「或」关系，只保留真正会在广播里出现的条件：
-     *   - 车机广播 UUID <广播服务标识>（实测车机广播包必带）
-     *   - 已学习/已绑定的精确车机地址（setDeviceAddress，与官方 App 同款通道）
+     *   - 车机广播 UUID <广播服务标识>
+     *   - 已学习/已绑定的精确车机地址（硬件过滤定向扫描）
      *   - 一个无条件 filter（匹配任意广播），保证走硬件过滤通道时不会因为条件过窄而 0 结果
      * 注：160edd70 / 5db803c8 / 5701cebb 是连上后才有 GATT 特征，广播里不会出现，
      * 作为广播过滤条件会直接导致「永远扫不到」，已移除。
@@ -1000,7 +1000,7 @@ public final class BleScanner {
 
     /**
      * 车机候选排序（只返回「可尝试直连」的候选）：
-     *   已记住的车辆 MAC（300）> 车机 OUI <车机厂商号段>（100）> 广播带 <广播服务标识>/<车机广播标识> 标识（60）
+     *   已记住的车辆 MAC（300）> 车机 OUI（100）> 广播带 <广播服务标识>/<车机广播标识> 标识（60）
      *   > 品牌/车系名称（50）> RSSI 越强越靠前。
      * 未解析占位地址（01:00:00:xx:xx:xx，RPA 未解析）一律剔除：它只代表「车在附近」，
      * 连不上，连接必须用真实身份地址（系统绑定 / 云端下发 / 用户绑定）。

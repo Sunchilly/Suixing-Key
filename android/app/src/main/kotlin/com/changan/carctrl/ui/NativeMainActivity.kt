@@ -186,10 +186,6 @@ private fun SxTopBar(title: String, trailing: (@Composable () -> Unit)? = null) 
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                "随行", fontSize = 10.5.sp, fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
                 title, fontSize = 23.sp, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )

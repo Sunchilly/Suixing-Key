@@ -659,8 +659,6 @@ fun ControlPage(mode: String, onOpenLogin: () -> Unit = {}) {    val ctx = Local
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        BleStatusBar(onBind = { macPicker = true })
-
         SxCard {
             SxSectionTitle("远程控车", if (mode == "ble") "通道：蓝牙" else "通道：云端")
             Spacer(Modifier.height(12.dp))
@@ -781,6 +779,8 @@ fun ControlPage(mode: String, onOpenLogin: () -> Unit = {}) {    val ctx = Local
 
         SxCard {
             SxSectionTitle("蓝牙数字钥匙")
+            Spacer(Modifier.height(10.dp))
+            BleStatusBar(onBind = { macPicker = true })
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

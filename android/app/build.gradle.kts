@@ -47,8 +47,8 @@ android {
         applicationId = "com.changan.carctrl"
         minSdk = 26
         targetSdk = 37
-        versionCode = 157
-        versionName = "5.2.11"
+        versionCode = 156
+        versionName = "5.2.10"
 
         // 只发 arm64：CyWall 原生库仅有 arm64 版本，混入其它 ABI 会装不上
         ndk { abiFilters += listOf("arm64-v8a") }
