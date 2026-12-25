@@ -7,13 +7,13 @@ import android.content.ContextWrapper;
 import android.util.Log;
 
 import com.changan.carctrl.engine.cywall.CyWall;
-import com.changan.dkey.handlers.CYWALLController;
-import com.changan.dkey.tools.cywalltls.CyWallSetupResult;
-import com.changan.dkey.tools.cywalltls.CyWallWrapper;
-import com.changan.dkey.tools.cywalltls.tls.ConnectionInfoObject;
-import com.changan.dkey.tools.impl.SecureStorageImpl;
-import com.changan.dkey.tools.CyWallStrings;
-import com.changan.dkey.tools.KeyStoreCodec;
+import com.changan.carctrl.keynative.CYWALLController;
+import com.changan.carctrl.keytls.nativebridge.cywalltls.CyWallSetupResult;
+import com.changan.carctrl.keytls.nativebridge.cywalltls.CyWallWrapper;
+import com.changan.carctrl.keytls.nativebridge.cywalltls.tls.ConnectionInfoObject;
+import com.changan.carctrl.keytls.nativebridge.impl.SecureStorageImpl;
+import com.changan.carctrl.keytls.nativebridge.CyWallStrings;
+import com.changan.carctrl.keytls.nativebridge.KeyStoreCodec;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import io.github.aw1y2z.changan.data.DkCore;
+import com.changan.carctrl.keys.core.DkCore;
 
 /**
  * 从长安云端自动申请 / 下载蓝牙数字钥匙。
@@ -237,11 +237,11 @@ public final class CloudKeyProvisioner {
             if (json == null) {
                 String rawDbg = resp.toString();
                 if (rawDbg.length() > 700) rawDbg = rawDbg.substring(0, 700);
-                say("   [" + method + "] 原始响应(" + resp.length() + "): " + rawDbg);
+                SxLog.d(TAG, "   [" + method + "] 原始响应(" + resp.length() + "): " + rawDbg);
             }
             if (json != null && json.optInt("code", -1) != 0) {
                 say("   [" + method + "] code=" + json.optInt("code", -1)
-                        + " msg=" + json.optString("msg", "") + " raw=" + json.toString());
+                        + " msg=" + json.optString("msg", ""));
             }
             if (json == null) {
                 String r = resp.toString();
@@ -375,11 +375,11 @@ public final class CloudKeyProvisioner {
         try {
             List<String> macs = com.changan.carctrl.ble.BleScanner.importMacsFromJson(ctx, r);
             if (macs.isEmpty()) return;
-            say("   " + where + " 里的车机蓝牙地址候选: " + macs);
+            SxLog.d(TAG, "   " + where + " 里的车机蓝牙地址候选: " + macs.size() + " 个");
             if (com.changan.carctrl.ble.BleScanner.knownMac(ctx).isEmpty()) {
                 String pick = macs.get(0);
                 com.changan.carctrl.ble.BleScanner.saveMac(ctx, pick);
-                say("   已按" + where + "材料自动绑定车机蓝牙地址 " + pick);
+                SxLog.d(TAG, "   已按" + where + "材料自动绑定车机蓝牙地址");
             }
         } catch (Throwable t) {
             say("   解析车机蓝牙地址失败 " + t);
@@ -396,7 +396,7 @@ public final class CloudKeyProvisioner {
             body.put("downloadIds", arr);
         } catch (Throwable t) { return downloadIds; }
         JSONObject r = post("getNotDownloadVkeyInfo", body.toString(), token);
-        say("   [getNotDownloadVkeyInfo] " + (r == null ? "null" : r.toString()));
+        SxLog.d(TAG, "   [getNotDownloadVkeyInfo] " + (r == null ? "null" : r.toString()));
         harvestVehicleMac(r, "钥匙对账");
         if (r == null || r.optInt("code", -1) != 0) return downloadIds;
         JSONArray infos = r.optJSONArray("vkeyInfos");
@@ -506,7 +506,7 @@ public final class CloudKeyProvisioner {
         try {
             JSONObject chkBody = new JSONObject().put("cywallid", cywallId);
             JSONObject chk = post("reqVkUpdate", chkBody.toString(), reg.jwt);
-            say("   [reqVkUpdate] " + (chk == null ? "null(无响应/解析失败)" : chk.toString()));
+            SxLog.d(TAG, "   [reqVkUpdate] " + (chk == null ? "null(无响应/解析失败)" : chk.toString()));
             if (chk == null || chk.optInt("code", -1) != 0) {
                 say("   对账失败，转申请");
             } else {

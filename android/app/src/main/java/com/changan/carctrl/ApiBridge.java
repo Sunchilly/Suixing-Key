@@ -379,7 +379,7 @@ public class ApiBridge {
                 JSONObject o = new JSONObject();
                 for (int i = 0; i < 90; i++) {
                     try {
-                        String s = io.github.aw1y2z.changan.data.DkCore.INSTANCE.str(i);
+                        String s = com.changan.carctrl.keys.core.DkCore.INSTANCE.str(i);
                         o.put("s" + i, s == null ? "" : s);
                         SxLog.i("dkDump", i + " => " + s);
                     } catch (Throwable ignored) { SxLog.quiet("ApiBridge", ignored); }

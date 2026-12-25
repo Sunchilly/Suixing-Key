@@ -7,9 +7,9 @@ import android.content.ContextWrapper;
 import android.util.Log;
 
 import com.changan.carctrl.key.DigitalKeyRepository;
-import com.changan.dkey.handlers.CYWALLController;
-import com.changan.dkey.tools.cywalltls.CyWallWrapper;
-import com.changan.dkey.tools.cywalltls.tls.ConnectionInfoObject;
+import com.changan.carctrl.keynative.CYWALLController;
+import com.changan.carctrl.keytls.nativebridge.cywalltls.CyWallWrapper;
+import com.changan.carctrl.keytls.nativebridge.cywalltls.tls.ConnectionInfoObject;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -20,7 +20,7 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.github.aw1y2z.changan.data.DkCore;
+import com.changan.carctrl.keys.core.DkCore;
 
 /**
  * CyWall 云端钥匙编排：

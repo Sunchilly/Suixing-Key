@@ -5,7 +5,7 @@
  * libcywall_wrapper.so 内完成，本仓库不包含该原生库。
  * 类名与包名由原生侧按全限定名绑定，改动会导致运行期绑定失败，请勿重命名。
  */
-package com.changan.dkey.tools.cywalltls.tls;
+package com.changan.carctrl.keytls.nativebridge.cywalltls.tls;
 
 public final class ConnectionInfoObject {
     private final String peerCertificate;

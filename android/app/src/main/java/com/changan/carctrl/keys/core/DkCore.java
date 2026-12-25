@@ -1,4 +1,4 @@
-package io.github.aw1y2z.changan.data;
+package com.changan.carctrl.keys.core;
 
 /**
  * libdkcore.so 的 JNI 门面（33 个 native 方法，签名与原生库导出表一致）。
