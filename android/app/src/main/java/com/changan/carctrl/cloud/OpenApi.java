@@ -24,7 +24,7 @@ import java.util.TreeMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import io.github.aw1y2z.changan.data.DkCore;
+import com.changan.carctrl.keys.core.DkCore;
 
 /**
  * 开放平台网关（openc-apigw）：扫码 OAuth 的 access_token + secret_key 即可读车况、下发控车。

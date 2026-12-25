@@ -1,4 +1,4 @@
-package com.changan.dkey.tools.impl;
+package com.changan.carctrl.keytls.nativebridge.impl;
 
 import android.content.Context;
 import java.io.File;

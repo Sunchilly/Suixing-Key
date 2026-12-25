@@ -1,6 +1,6 @@
-package com.changan.dkey.tools;
+package com.changan.carctrl.keytls.nativebridge;
 
-import io.github.aw1y2z.changan.data.DkCore;
+import com.changan.carctrl.keys.core.DkCore;
 
 /** libdkcore.so 内置字符串表的 Java 访问（带缓存、native 不可用时给保守默认值）。 */
 public final class CyWallStrings {

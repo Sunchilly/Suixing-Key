@@ -7,13 +7,13 @@ import android.content.ContextWrapper;
 import android.util.Log;
 
 import com.changan.carctrl.engine.cywall.CyWall;
-import com.changan.dkey.handlers.CYWALLController;
-import com.changan.dkey.tools.cywalltls.CyWallSetupResult;
-import com.changan.dkey.tools.cywalltls.CyWallWrapper;
-import com.changan.dkey.tools.cywalltls.tls.ConnectionInfoObject;
-import com.changan.dkey.tools.impl.SecureStorageImpl;
-import com.changan.dkey.tools.CyWallStrings;
-import com.changan.dkey.tools.KeyStoreCodec;
+import com.changan.carctrl.keynative.CYWALLController;
+import com.changan.carctrl.keytls.nativebridge.cywalltls.CyWallSetupResult;
+import com.changan.carctrl.keytls.nativebridge.cywalltls.CyWallWrapper;
+import com.changan.carctrl.keytls.nativebridge.cywalltls.tls.ConnectionInfoObject;
+import com.changan.carctrl.keytls.nativebridge.impl.SecureStorageImpl;
+import com.changan.carctrl.keytls.nativebridge.CyWallStrings;
+import com.changan.carctrl.keytls.nativebridge.KeyStoreCodec;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import io.github.aw1y2z.changan.data.DkCore;
+import com.changan.carctrl.keys.core.DkCore;
 
 /**
  * 从长安云端自动申请 / 下载蓝牙数字钥匙。
