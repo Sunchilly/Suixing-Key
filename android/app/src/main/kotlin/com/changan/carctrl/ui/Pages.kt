@@ -958,7 +958,7 @@ private fun BleStatusBar(onBind: () -> Unit) {
         }
         Spacer(Modifier.width(8.dp))
         Text(
-            if (binding) "连接中…" else if (ready) "已连" else "配对",
+            if (binding) "连接中…" else if (ready) "已连" else "连接",
             fontSize = 11.5.sp, fontWeight = FontWeight.Medium,
             color = if (binding) MaterialTheme.colorScheme.onSurfaceVariant else SxTokens.bleAccent,
             modifier = Modifier.clickable(enabled = !binding) {
@@ -1997,7 +1997,7 @@ private fun MacPicker(ctx: Context, bound: String, onPick: (String?) -> Unit) {
                 }
 
                 Spacer(Modifier.height(12.dp))
-                Text("系统已配对设备", fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                Text("系统已记录设备", fontSize = 12.sp, fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface)
                 if (loading) {
                     Text("读取中…", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -2036,7 +2036,7 @@ private fun MacPicker(ctx: Context, bound: String, onPick: (String?) -> Unit) {
                 }
                 if (!loading && list.isEmpty()) {
                     Text(
-                        "系统里没有已配对设备：先在手机蓝牙设置里配对车机，或直接手填地址。",
+                        "系统里暂时读不到车机记录：先自动搜索一次，或直接把地址填进来。",
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

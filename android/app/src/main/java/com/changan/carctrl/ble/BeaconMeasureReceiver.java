@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble;
 
+import com.changan.carctrl.SxLog;
+
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -48,8 +50,7 @@ public final class BeaconMeasureReceiver extends BroadcastReceiver {
         try {
             String s = intent.getStringExtra("seconds");
             if (s != null) seconds = Math.max(5L, Math.min(180L, Long.parseLong(s)));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BeaconMeasureReceiver", ignored); }
         final long durMs = seconds * 1000L;
         Log.i(TAG, "开始车机广播周期采样 duration=" + seconds + "s");
         if ("autobind".equals(intent.getStringExtra("mode"))) {

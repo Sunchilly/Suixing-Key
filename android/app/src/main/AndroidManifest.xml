@@ -144,6 +144,15 @@
                 android:value="2" />
         </receiver>
 
+        <!-- 调试用：触发功能设置帧变体探测（仅测试版保留，不控车、不改钥匙） -->
+        <receiver
+            android:name=".ble.SettingProbeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.changan.carctrl.PROBE_SETTING" />
+            </intent-filter>
+        </receiver>
+
         <!-- 应用内更新的安装包共享：只暴露 cacheDir/updates，仅授临时读权限 -->
         <provider
             android:name="androidx.core.content.FileProvider"

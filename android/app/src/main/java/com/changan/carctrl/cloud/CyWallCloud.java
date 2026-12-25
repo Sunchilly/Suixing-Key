@@ -1,5 +1,7 @@
 package com.changan.carctrl.cloud;
 
+import com.changan.carctrl.SxLog;
+
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.util.Log;
@@ -158,7 +160,7 @@ public final class CyWallCloud {
             return null;
         } finally {
             if (fd >= 0) {
-                try { tls.tlsClose(fd); } catch (Throwable ignore) {}
+                try { tls.tlsClose(fd); } catch (Throwable ignore) { SxLog.quiet("CyWallCloud", ignore); }
             }
         }
     }

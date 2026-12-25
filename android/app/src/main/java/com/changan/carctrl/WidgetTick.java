@@ -27,8 +27,7 @@ public final class WidgetTick extends BroadcastReceiver {
                 WidgetLogic.scheduleTick(ctx);
                 return;
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("WidgetTick", ignored); }
         // 没有实例时不必浪费一次网络请求，顺手把闹钟撤掉
         if (!WidgetLogic.hasAnyWidget(ctx)) {
             WidgetLogic.cancelTick(ctx);

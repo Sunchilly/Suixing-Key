@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble;
 
+import com.changan.carctrl.SxLog;
+
 import android.app.PendingIntent;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
@@ -75,8 +77,7 @@ public final class BleBackgroundScan {
             BluetoothAdapter adapter = bm == null ? null : bm.getAdapter();
             BluetoothLeScanner scanner = adapter == null ? null : adapter.getBluetoothLeScanner();
             if (scanner != null) scanner.stopScan(pi(ctx));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleBackgroundScan", ignored); }
     }
 
     public static boolean enabled(Context ctx) {

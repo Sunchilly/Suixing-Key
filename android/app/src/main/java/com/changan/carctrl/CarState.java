@@ -67,8 +67,7 @@ public final class CarState {
             if (v instanceof String && !((String) v).isEmpty()) {
                 try {
                     return Double.parseDouble(((String) v).trim());
-                } catch (Exception ignored) {
-                }
+                } catch (Exception ignored) { SxLog.quiet("CarState", ignored); }
             }
         }
         return -1;

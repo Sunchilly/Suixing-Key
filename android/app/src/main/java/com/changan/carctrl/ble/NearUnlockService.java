@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble;
 
+import com.changan.carctrl.SxLog;
+
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -180,16 +182,14 @@ public final class NearUnlockService extends Service {
             am.cancel(r);
             ctx.getSharedPreferences("dk_vkey", Context.MODE_PRIVATE).edit()
                     .remove(PREF_GUARD_AT).remove(PREF_BG_HIT_AT).apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
     }
 
     public static void stop(Context ctx) {
         try {
             // 只停服务，不改任何开关偏好——两个开关互不联动
             ctx.stopService(new Intent(ctx, NearUnlockService.class));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
     }
 
     /** 用户可自定义的后台扫描间隔（15s~24h），默认 60s。 */
@@ -214,8 +214,7 @@ public final class NearUnlockService extends Service {
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
     }
 
     @Override
@@ -228,7 +227,7 @@ public final class NearUnlockService extends Service {
             shutdown();
             BleBackgroundScan.stop(this);
             cancelAlarms(this);
-            try { stopForeground(true); } catch (Throwable ignored) {}
+            try { stopForeground(true); } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -240,7 +239,7 @@ public final class NearUnlockService extends Service {
             shutdown();
             BleBackgroundScan.stop(this);
             cancelAlarms(this);
-            try { stopForeground(true); } catch (Throwable ignored) {}
+            try { stopForeground(true); } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -262,7 +261,7 @@ public final class NearUnlockService extends Service {
         long sec = intervalSec(this);
         Log.i(TAG, "onStartCommand（应用直连模式） action=" + action + " near=" + near + " lock=" + lock + " sec=" + sec);
         // 清理旧版本遗留的系统级静默扫描与守护/离车/自启闹钟（回退应用直连后不再使用）
-        try { BleBackgroundScan.stop(this); } catch (Throwable ignored) {}
+        try { BleBackgroundScan.stop(this); } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
         cancelAlarms(this);
         // 服务已在运行（小组件触发 / 通知点击 / 用户回前台）：不重置定时器、不打断在途蓝牙链路，
         // 只补排一次即时探测（合并排队），否则用户点了「开启」要等下一轮 30 秒才见动静。
@@ -313,8 +312,7 @@ public final class NearUnlockService extends Service {
         if (e == null || e.isShutdown() || gen != loopGen) return;
         try {
             e.schedule(() -> linkTick(gen), Math.max(300L, delayMs), TimeUnit.MILLISECONDS);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
     }
 
     /** 立即补一次探测（不参与自续期，避免服务被重复启动时多出一条并行轮询链）。 */
@@ -343,8 +341,7 @@ public final class NearUnlockService extends Service {
         if (exec != null) {
             try {
                 exec.shutdownNow();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
             exec = null;
         }
     }
@@ -462,13 +459,13 @@ public final class NearUnlockService extends Service {
             shutdown();
             BleBackgroundScan.stop(this);
             cancelAlarms(this);
-            try { stopForeground(true); } catch (Throwable ignored) {}
+            try { stopForeground(true); } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
             stopSelf();
             return 60_000L;
         }
         long now = System.currentTimeMillis();
         if (!BlePermissions.hasAll(this) || !BlePermissions.adapterEnabled(this)) {
-            try { BleBridge.sharedEngine(this).release(); } catch (Throwable ignored) {}
+            try { BleBridge.sharedEngine(this).release(); } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
             saveLinkState("paused", 0, "权限或蓝牙未就绪");
             if (lockEnabled) maybeAutoLock(now, "权限或蓝牙未就绪");
             return 10_000L;
@@ -726,7 +723,7 @@ public final class NearUnlockService extends Service {
         }
         if (linkLostAt == 0L) linkLostAt = now;
         lastLinkRssi = Integer.MIN_VALUE;
-        try { BleBridge.sharedEngine(this).release(); } catch (Throwable ignored) {}
+        try { BleBridge.sharedEngine(this).release(); } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
         nearSince = 0L;
         saveLinkState("probing", 0, reason == null || reason.isEmpty() ? "未连接，等待重试" : reason);
         if (sp.getBoolean(PREF_AUTO_LOCK, false) && now - linkLostAt >= LINK_AWAY_MS) {
@@ -776,8 +773,7 @@ public final class NearUnlockService extends Service {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.notify(NOTIF_ID, buildNotification(title, text));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
     }
 
     private void appendLinkEvent(String e) {
@@ -795,8 +791,7 @@ public final class NearUnlockService extends Service {
             sb.append(line);
             sp.edit().putString(PREF_LINK_EVENTS, sb.toString()).apply();
             Log.i(TAG, line);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
     }
 
     /** 供页面/诊断接口读取的长效连接状态。 */
@@ -822,8 +817,7 @@ public final class NearUnlockService extends Service {
             BleEngine engine = BleBridge.sharedEngine(ctx);
             o.put("engine", engine.state());
             o.put("backend", engine.backendLabel());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
         return o;
     }
 
@@ -1010,7 +1004,7 @@ public final class NearUnlockService extends Service {
             Object v = o.opt(k);
             if (v instanceof Number) return ((Number) v).doubleValue();
             if (v instanceof String && !((String) v).isEmpty()) {
-                try { return Double.parseDouble((String) v); } catch (Exception ignored) {}
+                try { return Double.parseDouble((String) v); } catch (Exception ignored) { SxLog.quiet("NearUnlockService", ignored); }
             }
         }
         return -1;
@@ -1053,8 +1047,7 @@ public final class NearUnlockService extends Service {
         cancelAlarms(this);
         try {
             com.changan.carctrl.BleBridge.sharedEngine(this).release();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
         super.onDestroy();
     }
 

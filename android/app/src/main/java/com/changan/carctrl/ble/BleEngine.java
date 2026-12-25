@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble;
 
+import com.changan.carctrl.SxLog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
@@ -25,6 +27,15 @@ public final class BleEngine {
     public static final long COMMAND_TIMEOUT_MS = 25000L;
     /** 单次建链超时上限（含已记住地址直连 / 扫描 / 系统候选 / 认证）。 */
     public static final long CONNECT_TIMEOUT_MS = 36000L;
+    /**
+     * 建链预算分三层，这里统一命名，避免散落魔数：
+     * 外层总预算 = {@link #CONNECT_TIMEOUT_MS}；单次尝试预算 = 首次/重试两支；底层 GATT 回调等待 = {@link BleGattClient#DEFAULT_CONNECT_TIMEOUT_MS}。
+     * 车机深度休眠时一次尝试等 6s 未回连即放弃，交给下一轮退避，比死等总预算更快给出可用反馈。
+     */
+    private static final long CONNECT_FIRST_ATTEMPT_MS = 6000L;
+    private static final long CONNECT_RETRY_ATTEMPT_MS = 4000L;
+    /** 建链失败后定向唤醒的等待窗口。 */
+    private static final long CONNECT_WAKE_WINDOW_MS = 8000L;
     /** 失败重试间隔。 */
     private static final long RETRY_DELAY_MS = 1500L;
     /** 引擎日志缓冲上限（字符），防止后台长效连接长期运行时无限增长。 */
@@ -141,8 +152,7 @@ public final class BleEngine {
         try {
             if (session != null && session.client != null) r = session.client.readRssi(1200);
             else if (client != null) r = client.readRssi(1200);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleEngine", ignored); }
         if (r != Integer.MIN_VALUE && r != 0) updateRssi(r);
         return r;
     }
@@ -215,8 +225,7 @@ public final class BleEngine {
         if (sink != null) {
             try {
                 sink.onLog(s);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleEngine", ignored); }
         }
     }
 
@@ -287,7 +296,7 @@ public final class BleEngine {
         // 1) 指定目标地址（近车服务传入 / 重试已确定车辆）
         if (targetMac != null) {
             String mac = targetMac;
-            long budget = Math.max(1200L, Math.min(deadline - System.currentTimeMillis(), 8000L));
+            long budget = Math.max(1200L, Math.min(deadline - System.currentTimeMillis(), CONNECT_WAKE_WINDOW_MS));
             if (attemptConnect(m, mac, deadline, budget)) return connectSuccess(mac);
             targetMac = null;
             return failConnect(lastAttemptError.isEmpty() ? "连接车辆失败" : lastAttemptError);
@@ -304,10 +313,10 @@ public final class BleEngine {
             for (int retry = 0; retry < 3; retry++) {
                 long remain0 = deadline - System.currentTimeMillis();
                 if (remain0 < 4500L) break;
-                long budget = Math.min(i == 0 ? 6000L : 4000L, remain0 - 2800L);
+                long budget = Math.min(i == 0 ? CONNECT_FIRST_ATTEMPT_MS : CONNECT_RETRY_ATTEMPT_MS, remain0 - 2800L);
                 if (budget < 1200L) break;
-                log(retry == 0 ? "尝试已记住的车辆 " + mac
-                        : "重试已记住的车辆 " + mac + "（" + (retry + 1) + "/3，等待车机可连接窗口）");
+                log(retry == 0 ? "尝试已记住的车辆 " + SxLog.mac(mac)
+                        : "重试已记住的车辆 " + SxLog.mac(mac) + "（" + (retry + 1) + "/3，等待车机可连接窗口）");
                 if (attemptConnect(m, mac, deadline, budget)) return connectSuccess(mac);
                 if (System.currentTimeMillis() >= deadline) break;
                 sleepQuiet(1200);
@@ -324,14 +333,13 @@ public final class BleEngine {
                     long rc = deadline - System.currentTimeMillis();
                     if (rc < 4500L) break;
                     if (!tried.add(cMac)) continue;
-                    log("云端车辆档案候选 " + cMac);
+                    log("云端车辆档案候选 " + SxLog.mac(cMac));
                     long cb = Math.min(5000L, rc - 2800L);
                     if (cb < 1200L) break;
                     if (attemptConnect(m, cMac, deadline, cb)) return connectSuccess(cMac);
                 }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleEngine", ignored); }
 
         // 2c) 系统蓝牙已配对车机候选：来自 Android 系统配对表（非硬编码，与官方 App 的
         // DeviceAddress 过滤来源一致），优先直连验证，保证「干脆利落」且不受 MIUI 扫描限制。
@@ -341,8 +349,8 @@ public final class BleEngine {
             if (remainP < 4500L) break;
             String mac = hit.address.toUpperCase(java.util.Locale.ROOT);
             if (!tried.add(mac)) continue;
-            log("系统已配对车机直连 " + mac + (hit.name == null ? "" : " (" + hit.name + ")"));
-            long pb = Math.min(6000L, remainP - 2500L);
+            log("系统已配对车机直连 " + SxLog.mac(mac));
+            long pb = Math.min(CONNECT_FIRST_ATTEMPT_MS, remainP - 2500L);
             if (pb < 1200L) break;
             if (attemptConnect(m, mac, deadline, pb)) return connectSuccess(mac);
             // 车机广播/可连接窗口可能是间歇的：首次 status=62 时隔 1 秒再直连一次同一地址
@@ -378,7 +386,7 @@ public final class BleEngine {
             if (!tried.add(mac)) continue;
             long remain2 = deadline - System.currentTimeMillis();
             if (remain2 < 3200L) break;
-            log("扫描发现车辆 " + mac + (hit.name == null ? "" : " (" + hit.name + ")")
+            log("扫描发现车辆 " + SxLog.mac(mac)
                     + " RSSI=" + hit.rssi + " " + BleScanner.describe(BleScanner.distanceMeters(hit.rssi)));
             updateRssi(hit.rssi);
             if (attemptConnect(m, mac, deadline, remain2)) return connectSuccess(mac);
@@ -406,8 +414,8 @@ public final class BleEngine {
                 if (remain3 < 3000L) break;
                 String mac = hit.address.toUpperCase(java.util.Locale.ROOT);
                 if (!tried.add(mac)) continue;
-                log("探测附近设备 " + mac + (hit.name == null ? "" : "(" + hit.name + ")") + " RSSI=" + hit.rssi);
-                long pb = Math.min(4000L, remain3 - 1500L);
+                log("探测附近设备 " + mac + " RSSI=" + hit.rssi);
+                long pb = Math.min(CONNECT_RETRY_ATTEMPT_MS, remain3 - 1500L);
                 if (pb < 1200L) break;
                 if (attemptConnect(m, mac, deadline, pb)) return connectSuccess(mac);
                 probed++;
@@ -430,11 +438,10 @@ public final class BleEngine {
         targetMac = mac.toUpperCase(java.util.Locale.ROOT);
         boolean isNew = !BleScanner.knownMacs(ctx).contains(targetMac);
         BleScanner.saveMac(ctx, targetMac);
-        if (isNew) log("✅ 已自动绑定车辆蓝牙地址 " + targetMac);
+        if (isNew) log("✅ 已自动绑定车辆蓝牙地址 " + SxLog.mac(targetMac));
         try {
             if (client != null) updateRssi(client.readRssi(600));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleEngine", ignored); }
         state = "connected";
         return true;
     }
@@ -461,7 +468,7 @@ public final class BleEngine {
         }
         targetMac = target;
         long budget = Math.max(2000L, budgetMs);
-        long deadline = System.currentTimeMillis() + budget + 6000L;
+        long deadline = System.currentTimeMillis() + budget + CONNECT_FIRST_ATTEMPT_MS;
         if (attemptConnect(m, target, deadline, budget)) {
             return connectSuccess(target);
         }
@@ -507,8 +514,7 @@ public final class BleEngine {
         int r = Integer.MIN_VALUE;
         try {
             r = c.readRssi(Math.max(400, timeoutMs));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleEngine", ignored); }
         if (r != Integer.MIN_VALUE && r != 0) {
             updateRssi(r);
         }
@@ -557,19 +563,19 @@ public final class BleEngine {
             String mac = cands.get(i);
             client = new BleGattClient(ctx, this::log, mac);
             state = "preconnecting";
-            log("预连接车机 " + mac + "（先连车再下载钥匙）");
-            if (!client.connect(Math.min(6000L, remain))) {
-                log("预连接失败 " + mac);
+            log("预连接车机 " + SxLog.mac(mac) + "（先连车再下载钥匙）");
+            if (!client.connect(Math.min(CONNECT_FIRST_ATTEMPT_MS, remain))) {
+                log("预连接失败 " + SxLog.mac(mac));
                 closeAttempt();
                 continue;
             }
             byte[] aidResp = client.send(FrameCodec.frameSelectAid(), 4, 26);
             if (aidResp == null || PlainCodec.extractSga(aidResp) == null) {
-                log("预连接 " + mac + " 未取到 SGA，换成下一个候选");
+                log("预连接 " + SxLog.mac(mac) + " 未取到 SGA，换成下一个候选");
                 closeAttempt();
                 continue;
             }
-            log("✅ 已先连上车机 " + mac + "（SELECT AID 正常），保持链路，开始下载钥匙");
+            log("✅ 已先连上车机 " + SxLog.mac(mac) + "（SELECT AID 正常），保持链路，开始下载钥匙");
             state = "preconnected";
             return true;
         }
@@ -591,7 +597,7 @@ public final class BleEngine {
             return false;
         }
         FrameCodec.resetSeq();
-        return handshake(m, System.currentTimeMillis() + Math.max(6000L, timeoutMs));
+        return handshake(m, System.currentTimeMillis() + Math.max(CONNECT_FIRST_ATTEMPT_MS, timeoutMs));
     }
 
     /**
@@ -608,7 +614,7 @@ public final class BleEngine {
         }
         byte[] resp = client.send(f, 2, 24);
         int code = client.lastCode();
-        String hex = resp == null ? "" : BleGattClient.hex(resp);
+        String hex = resp == null ? "" : SxLog.hex(resp);
         log("MCU 激活帧（0x0E/0x05）" + (resp == null ? "无应答" : "已发送")
                 + " code=0x" + Integer.toHexString(code) + (hex.isEmpty() ? "" : " " + hex));
         return resp != null;
@@ -679,7 +685,7 @@ public final class BleEngine {
         }
         byte[] resp = client.send(f, 3, 0x12);
         boolean ok = resp != null;
-        String hex = resp == null ? "" : BleGattClient.hex(resp);
+        String hex = resp == null ? "" : SxLog.hex(resp);
         log("功能设置帧 v" + variant + "（0x2E 加密=" + (variant != 0) + " SN=" + sn + "）"
                 + (ok ? "已确认" : "无应答") + " code=0x" + Integer.toHexString(client.lastCode())
                 + (hex.isEmpty() ? "" : " " + hex));
@@ -713,7 +719,7 @@ public final class BleEngine {
             }
             byte[] f = FrameCodec.frameHeartbeat(enc);
             byte[] resp = client.send(f, 2, 0x12);
-            log("加密心跳#" + i + (resp == null ? " 无应答" : " 有应答 " + BleGattClient.hex(resp)));
+            log("加密心跳#" + i + (resp == null ? " 无应答" : " 有应答 " + SxLog.hex(resp)));
             sleepQuiet(1200);
         }
         // 再补发加密功能设置帧
@@ -726,7 +732,7 @@ public final class BleEngine {
             if (enc != null) {
                 byte[] f = FrameCodec.frameControl(enc);
                 byte[] resp = client.send(f, 3, 0x12);
-                log("加密功能设置帧" + (resp == null ? " 无应答" : " 有应答 " + BleGattClient.hex(resp)));
+                log("加密功能设置帧" + (resp == null ? " 无应答" : " 有应答 " + SxLog.hex(resp)));
             }
         }
         // 收尾：再发一帧加密心跳，确认控制平面是否已打通
@@ -735,7 +741,7 @@ public final class BleEngine {
         byte[] enc = cy.cipherInMemory(true, s.krIndex, 1, plain, plain.length, iv, iv.length);
         if (enc != null) {
             byte[] resp = client.send(FrameCodec.frameHeartbeat(enc), 2, 0x12);
-            log("收尾加密心跳" + (resp == null ? " 无应答" : " 有应答 " + BleGattClient.hex(resp)));
+            log("收尾加密心跳" + (resp == null ? " 无应答" : " 有应答 " + SxLog.hex(resp)));
         }
         release();
     }
@@ -765,7 +771,7 @@ public final class BleEngine {
                 return;
             }
             byte[] resp = client.send(FrameCodec.frameHeartbeat(enc), 2, 0x12);
-            log("零IV心跳#" + i + (resp == null ? " 无应答" : " 有应答 " + BleGattClient.hex(resp)));
+            log("零IV心跳#" + i + (resp == null ? " 无应答" : " 有应答 " + SxLog.hex(resp)));
             sleepQuiet(1200);
         }
         String sn = m.serialNumber == null ? "" : m.serialNumber.trim().toLowerCase(java.util.Locale.ROOT);
@@ -775,7 +781,7 @@ public final class BleEngine {
                     : cy.cipherInMemory(true, s.krIndex, 1, plain48, plain48.length, zeroIv, 16);
             if (enc != null) {
                 byte[] resp = client.send(FrameCodec.frameControl(enc), 3, 0x12);
-                log("零IV功能设置帧" + (resp == null ? " 无应答" : " 有应答 " + BleGattClient.hex(resp)));
+                log("零IV功能设置帧" + (resp == null ? " 无应答" : " 有应答 " + SxLog.hex(resp)));
                 sleepQuiet(1200);
             }
         }
@@ -783,7 +789,7 @@ public final class BleEngine {
         byte[] enc = cy.cipherInMemory(true, s.krIndex, 1, plain, plain.length, zeroIv, 16);
         if (enc != null) {
             byte[] resp = client.send(FrameCodec.frameHeartbeat(enc), 2, 0x12);
-            log("零IV收尾心跳" + (resp == null ? " 无应答" : " 有应答 " + BleGattClient.hex(resp)));
+            log("零IV收尾心跳" + (resp == null ? " 无应答" : " 有应答 " + SxLog.hex(resp)));
         }
         release();
     }
@@ -859,9 +865,9 @@ public final class BleEngine {
                     continue;
                 }
                 byte[] resp = client.send(FrameCodec.frameHeartbeat(enc), 2, 0x12);
-                tag += (resp == null ? "无应答 " : "有应答 " + BleGattClient.hex(resp) + " ");
+                tag += (resp == null ? "无应答 " : "有应答 " + SxLog.hex(resp) + " ");
                 if (resp != null) {
-                    log("★★ 密钥命中：" + name + " iv=" + BleGattClient.hex(iv) + " 应答=" + BleGattClient.hex(resp));
+                    log("★★ 密钥命中：" + name + " iv=" + SxLog.hex(iv) + " 应答=" + SxLog.hex(resp));
                 }
                 sleepQuiet(900);
             }
@@ -946,8 +952,7 @@ public final class BleEngine {
         if (c != null) {
             try {
                 c.close();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleEngine", ignored); }
         }
     }
 
@@ -958,7 +963,7 @@ public final class BleEngine {
     private boolean attemptConnect(DigitalKeyMaterial m, String mac, long deadline, long connectBudgetMs) {
         lastAttemptError = "";
         if (client != null) {
-            try { client.close(); } catch (Throwable ignored) {}
+            try { client.close(); } catch (Throwable ignored) { SxLog.quiet("BleEngine", ignored); }
             client = null;
             session = null;
         }
@@ -972,16 +977,16 @@ public final class BleEngine {
             // 车机不在可连接窗口时 connectGatt 直接吃 status=62：改成先定向扫描把它叫醒，
             // 命中（车机开始应答）后立刻重连一次，这才是「手机发信号→车机唤醒→握手」的顺序。
             long remainW = deadline - System.currentTimeMillis();
-            long wakeMs = Math.min(8000L, remainW - 4500L);
+            long wakeMs = Math.min(CONNECT_WAKE_WINDOW_MS, remainW - 4500L);
             if (wakeMs >= 1500L && BleScanner.wakeVehicle(ctx, mac, wakeMs, this::log)) {
                 long remainR = deadline - System.currentTimeMillis();
                 long budget2 = Math.max(1500L, Math.min(5200L, remainR - 2500L));
                 if (budget2 >= 1500L) {
                     client = new BleGattClient(ctx, this::log, mac);
                     state = "connecting";
-                    log("唤醒成功，重连 " + mac + "（预算 " + budget2 + "ms）");
+                    log("唤醒成功，重连 " + SxLog.mac(mac) + "（预算 " + budget2 + "ms）");
                     if (client.connect(budget2)) {
-                        log("链路已建立 " + mac + "，开始 SELECT AID 校验");
+                        log("链路已建立 " + SxLog.mac(mac) + "，开始 SELECT AID 校验");
                         if (System.currentTimeMillis() < deadline) return handshake(m, deadline);
                     } else {
                         lastAttemptError = "唤醒后仍连接失败（" + mac + "）";
@@ -992,7 +997,7 @@ public final class BleEngine {
             }
             return false;
         }
-        log("链路已建立 " + mac + "，开始 SELECT AID 校验");
+        log("链路已建立 " + SxLog.mac(mac) + "，开始 SELECT AID 校验");
         if (System.currentTimeMillis() >= deadline) {
             lastAttemptError = "超时阻断：连接后已无时间认证";
             log(lastAttemptError);
@@ -1119,7 +1124,7 @@ public final class BleEngine {
 
     private void closeAttempt() {
         if (client != null) {
-            try { client.close(); } catch (Throwable ignored) {}
+            try { client.close(); } catch (Throwable ignored) { SxLog.quiet("BleEngine", ignored); }
         }
         client = null;
         session = null;
@@ -1178,7 +1183,7 @@ public final class BleEngine {
             byte[] mac16 = Arrays.copyOfRange(mac, mac.length - 16, mac.length);
             // 注意参数顺序（对照原始 qi.b）：frameAuth(krIndex, sn, disc, eTk, random8, mac16)
             // 第 5 段（tag 0x85）是 8 字节 random8，第 6 段（tag 0x5F37）才是 16 字节 mac。
-            log("AUTH random8=" + toHex(random8) + " mac=" + toHex(mac16));
+            log("AUTH random8=" + SxLog.hex(random8) + " mac=" + SxLog.hex(mac16));
             lastAuthValues = new byte[][]{random8, sga, eTk, mac16};
             byte[] frame = FrameCodec.frameAuth(m.krIndex, sn, discv, eTk, random8, mac16);
             if (frame == null) {

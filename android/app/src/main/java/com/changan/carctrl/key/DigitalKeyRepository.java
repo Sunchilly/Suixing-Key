@@ -1,5 +1,7 @@
 package com.changan.carctrl.key;
 
+import com.changan.carctrl.SxLog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
@@ -206,8 +208,7 @@ public final class DigitalKeyRepository {
             if (string != null && string.startsWith(DigitalKeyMaterial.PREFIX)) {
                 sharedPreferences.edit().remove("material").remove("cleared").apply();
             }
-        } catch (Throwable th) {
-        }
+        } catch (Throwable th) { SxLog.quiet("DigitalKeyRepository", th); }
     }
 
 }

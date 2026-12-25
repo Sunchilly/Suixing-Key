@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble;
 
+import com.changan.carctrl.SxLog;
+
 import android.bluetooth.le.ScanResult;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -41,8 +43,7 @@ public final class BleScanReceiver extends BroadcastReceiver {
                 }
                 Log.i(TAG, "onReceive extras=" + kb);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanReceiver", ignored); }
         String mac = intent.getStringExtra(BleBackgroundScan.EXTRA_MAC);
         int rssi = intent.getIntExtra(BleBackgroundScan.EXTRA_RSSI, 0);
         if (mac == null || mac.isEmpty() || rssi == 0) {
@@ -67,15 +68,13 @@ public final class BleScanReceiver extends BroadcastReceiver {
                     if (mac == null || mac.isEmpty()) mac = dev.getAddress();
                     if (rssi == 0) rssi = r2;
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleScanReceiver", ignored); }
         }
         if (mac != null && !mac.isEmpty()) {
             try {
                 ctx.getSharedPreferences(BleScanner.PREFS, Context.MODE_PRIVATE)
                         .edit().putString(BleScanner.K_SAVED_MAC, mac.toUpperCase(java.util.Locale.ROOT)).apply();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleScanReceiver", ignored); }
             Log.i(TAG, "系统静默扫描发现车辆 " + mac + " RSSI=" + rssi);
         }
         // 两个开关都关时不要唤醒服务（尊重用户"后台完全停止"的要求）
@@ -90,14 +89,12 @@ public final class BleScanReceiver extends BroadcastReceiver {
                     .putLong(NearUnlockService.PREF_BG_HIT_AT, System.currentTimeMillis())
                     .putInt(NearUnlockService.PREF_BG_HIT_RSSI, rssi)
                     .apply();
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanReceiver", ignored); }
         // 离车复核：每次命中都把闹钟推到「最后一次命中 + 90 秒」；人离开、广播消失后到点检测一次，
         // 未发现车辆即进入离车自动上锁判定（熄火且未落锁才锁）。进程被杀期间也靠这个闹钟醒来上锁。
         try {
             NearUnlockService.scheduleAwayCheck(ctx, NearUnlockService.AWAY_RECHECK_MS);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanReceiver", ignored); }
         try {
             // Android 12+ 后台拉起前台服务可能被系统拒绝：失败即走兜底链（系统托管 GATT + 精确闹钟 + 通知）
             if (!NearUnlockService.start(ctx)) NearUnlockService.wakeFallback(ctx);

@@ -107,7 +107,7 @@ public class ApiBridge {
             while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
             return new String(bos.toByteArray(), StandardCharsets.UTF_8);
         } finally {
-            try { in.close(); } catch (Exception ignored) {}
+            try { in.close(); } catch (Exception ignored) { SxLog.quiet("ApiBridge", ignored); }
         }
     }
 
@@ -329,8 +329,7 @@ public class ApiBridge {
                         try {
                             ((android.app.Activity) ctx).requestPermissions(
                                     miss.toArray(new String[0]), 3302);
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { SxLog.quiet("ApiBridge", ignored); }
                     }
                     return new JSONObject().put("ok", miss.isEmpty()).put("missing", miss.size())
                             .put("msg", miss.isEmpty() ? "蓝牙权限已具备" : "已弹出蓝牙授权，请选择允许").toString();
@@ -351,8 +350,7 @@ public class ApiBridge {
                         com.changan.carctrl.key.DigitalKeyMaterial km =
                                 new com.changan.carctrl.key.DigitalKeyRepository(ctx).get();
                         keyOk = !p.optBoolean("force", false) && km != null && km.isValid();
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { SxLog.quiet("ApiBridge", ignored); }
                     if (!keyOk) {
                         String gate = wylGate();
                         if (!gate.isEmpty()) {
@@ -404,7 +402,7 @@ public class ApiBridge {
                         String s = io.github.aw1y2z.changan.data.DkCore.INSTANCE.str(i);
                         o.put("s" + i, s == null ? "" : s);
                         Log.i("dkDump", i + " => " + s);
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) { SxLog.quiet("ApiBridge", ignored); }
                 }
                 return o.toString();
             }
@@ -417,7 +415,7 @@ public class ApiBridge {
                             .getPackageInfo(ctx.getPackageName(), 0);
                     vn = pi.versionName == null ? "" : pi.versionName;
                     vc = android.os.Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) { SxLog.quiet("ApiBridge", ignored); }
                 return new JSONObject().put("ok", true).put("versionName", vn).put("versionCode", vc).toString();
             }
                 // WiFi 省电判据需要定位权限才能读到 WiFi 信号强度（Android 12+ 限制）
@@ -428,8 +426,7 @@ public class ApiBridge {
                         try {
                             ((android.app.Activity) ctx).requestPermissions(
                                     new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION}, 3301);
-                        } catch (Throwable ignored) {
-                        }
+                        } catch (Throwable ignored) { SxLog.quiet("ApiBridge", ignored); }
                     }
                     return new JSONObject().put("ok", true).put("granted", granted)
                             .put("msg", granted ? "定位权限已具备，WiFi 省电判据可用（系统定位也需开启）"
@@ -443,6 +440,7 @@ public class ApiBridge {
                     boolean on = p.optBoolean("on", false);
                     ctx.getSharedPreferences("carctrl", Context.MODE_PRIVATE).edit()
                             .putBoolean("debug_mode", on).apply();
+                    SxLog.setVerbose(on);
                     return new JSONObject().put("ok", true).put("debug", on)
                             .put("msg", on ? "调试模式已开启（adb 诊断入口可用，用完记得关闭）"
                                     : "调试模式已关闭（诊断入口全部忽略）").toString();
@@ -661,7 +659,7 @@ public class ApiBridge {
             try {
                 JSONObject cars = cars();
                 r.put("cars", cars.opt("data"));
-            } catch (Exception ignore) {}
+            } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
         }
         return r;
     }
@@ -793,7 +791,7 @@ public class ApiBridge {
             String nick = firstNonEmpty(car, "carName", "nickName", "nickname");
             if (!nick.isEmpty() && !nick.equals(sp.getString("carName", "")))
                 sp.edit().putString("carName", nick).apply();
-            try { WidgetProvider.syncFromApp(ctx, car); } catch (Exception ignore) {}
+            try { WidgetProvider.syncFromApp(ctx, car); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
         }
         return out;
     }
@@ -825,9 +823,9 @@ public class ApiBridge {
         if (d instanceof String) {
             String ds = ((String) d).trim();
             if (ds.startsWith("[")) {
-                try { d = new JSONArray(ds); } catch (Exception ignore) {}
+                try { d = new JSONArray(ds); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
             } else if (ds.startsWith("{")) {
-                try { d = new JSONObject(ds); } catch (Exception ignore) {}
+                try { d = new JSONObject(ds); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
             }
         }
         walk(d, cmds);
@@ -871,7 +869,7 @@ public class ApiBridge {
                         String nick = firstNonEmpty(car, "carName", "nickName", "nickname");
                         if (!nick.isEmpty() && !nick.equals(sp.getString("carName", "")))
                             sp.edit().putString("carName", nick).apply();
-                        try { WidgetProvider.syncFromApp(ctx, car); } catch (Exception ignore) {}
+                        try { WidgetProvider.syncFromApp(ctx, car); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
                         return out;
                     }
                     Log.i(TAG, "开放平台车况结构未识别，回退 app2");
@@ -1055,7 +1053,7 @@ public class ApiBridge {
         // 兼容 data 为 JSON 字符串数组的返回形态
         Object dd = r.opt("data");
         if (arr == null && dd instanceof String && ((String) dd).trim().startsWith("[")) {
-            try { arr = new JSONArray((String) dd); } catch (Exception ignore) {}
+            try { arr = new JSONArray((String) dd); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
         }
         double km = 0; int cnt = 0;
         if (arr != null) {
@@ -1205,7 +1203,7 @@ public class ApiBridge {
         Object data = r.opt("data");
         JSONArray list = new JSONArray();
         if (data instanceof JSONArray) list = (JSONArray) data;
-        else if (data instanceof String) { try { list = new JSONArray((String) data); } catch (Exception ignore) {} }
+        else if (data instanceof String) { try { list = new JSONArray((String) data); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); } }
         JSONObject out = new JSONObject();
         out.put("code", r.opt("code"));
         out.put("msg", r.opt("msg"));
@@ -1338,12 +1336,12 @@ public class ApiBridge {
         Thread t = new Thread(new Runnable() {
             @Override public void run() {
                 try { holder[1] = request(BASE + "/appserver/api/carcheck/getCheckList", "POST", f); }
-                catch (Exception ignore) {}
+                catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
             }
         });
         t.start();
         JSONObject result = request(BASE + "/appserver/api/carcheck/getCheckResult", "POST", f);
-        try { t.join(26000); } catch (Exception ignore) {}
+        try { t.join(26000); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
         JSONObject list = holder[1] == null ? new JSONObject() : holder[1];
         JSONObject out = new JSONObject();
         out.put("code", result.opt("code"));
@@ -1385,7 +1383,7 @@ public class ApiBridge {
                     }
                 }
             }
-        } catch (Exception ignore) {}
+        } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
         // 列表里没带 funCode 时，按“切换后的目标 VIN”取专属缓存（不能用旧车 VIN，否则会串配置）
         if (targetFc.isEmpty() && !targetVin.isEmpty()) {
             targetFc = sp.getString("funCode_" + targetVin, "");
@@ -1470,9 +1468,9 @@ public class ApiBridge {
                 String p = path.isEmpty() ? k : path + "." + k;
                 Object v = o.opt(k);
                 if (v instanceof String && ((String) v).trim().startsWith("{")) {
-                    try { v = new JSONObject((String) v); } catch (Throwable ignore) {}
+                    try { v = new JSONObject((String) v); } catch (Throwable ignore) { SxLog.quiet("ApiBridge", ignore); }
                 } else if (v instanceof String && ((String) v).trim().startsWith("[")) {
-                    try { v = new JSONArray((String) v); } catch (Throwable ignore) {}
+                    try { v = new JSONArray((String) v); } catch (Throwable ignore) { SxLog.quiet("ApiBridge", ignore); }
                 }
                 recordBleHit(ep, p, v, keyPat, macPat, hits, macs);
                 collectBleHits(v, ep, p, keyPat, macPat, hits, macs, depth + 1);
@@ -1506,7 +1504,7 @@ public class ApiBridge {
         if (s.length() > 80 && !hasMac) safe = "<len=" + s.length() + ">";
         try {
             hits.put(new JSONObject().put("api", ep).put("path", path).put("value", safe));
-        } catch (Throwable ignore) {}
+        } catch (Throwable ignore) { SxLog.quiet("ApiBridge", ignore); }
     }
 }
 

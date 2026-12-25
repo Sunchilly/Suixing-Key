@@ -69,6 +69,9 @@ private val tabs = listOf(
 class NativeMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 日志级别按设置同步一次；顺手挂上崩溃兜底，闪退至少留得下栈
+        com.changan.carctrl.SxLog.init(this)
+        com.changan.carctrl.CrashGuard.install(this)
         // 沉浸式：内容自己画到状态栏/导航栏区域下面，栏本身透明
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.TRANSPARENT

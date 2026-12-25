@@ -38,7 +38,11 @@ public final class ByteUtil {
         return out;
     }
 
+    /** 拼接；任一侧为 null 时按空数组处理，避免上层因一条空帧就抛 NPE。 */
     public static byte[] concat(byte[] a, byte[] b) {
+        if (a == null && b == null) return new byte[0];
+        if (a == null) return b.clone();
+        if (b == null) return a.clone();
         byte[] out = new byte[a.length + b.length];
         System.arraycopy(a, 0, out, 0, a.length);
         System.arraycopy(b, 0, out, a.length, b.length);

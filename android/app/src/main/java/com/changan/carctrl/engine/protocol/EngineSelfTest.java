@@ -1,5 +1,7 @@
 package com.changan.carctrl.engine.protocol;
 
+import com.changan.carctrl.SxLog;
+
 import android.util.Base64;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -118,8 +120,7 @@ public final class EngineSelfTest {
                 o.put("a", clip(a));
                 o.put("b", clip(b));
                 cases.put(o);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { SxLog.quiet("EngineSelfTest", ignored); }
         }
     }
 
@@ -156,8 +157,7 @@ public final class EngineSelfTest {
                 result.put("reference", "unavailable");
                 result.put("info", describe(th));
                 result.put("allPass", false);
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) { SxLog.quiet("EngineSelfTest", ignored); }
             return result;
         }
     }

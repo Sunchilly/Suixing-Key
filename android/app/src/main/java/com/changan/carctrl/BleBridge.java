@@ -24,6 +24,8 @@ public final class BleBridge {
     }
 
     private static BleEngine engine(Context context) {
+        // 任何入口第一次拿引擎时，先把日志级别按设置同步一次
+        SxLog.init(context);
         if (engine == null) {
             synchronized (BleBridge.class) {
                 if (engine == null) {
@@ -76,8 +78,7 @@ public final class BleBridge {
         JSONObject o = new JSONObject();
         try {
             o.put("ok", true).put("msg", "数字钥匙已清除");
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         return o;
     }
 
@@ -187,8 +188,7 @@ public final class BleBridge {
             boolean has = s.optBoolean("hasKey", false);
             o.put("ok", s.optBoolean("ok", false)).put("has", has)
                     .put("msg", has ? "数字钥匙已安装" : "未安装数字钥匙");
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         return o;
     }
 
@@ -196,7 +196,7 @@ public final class BleBridge {
         DigitalKeyMaterial m = new DigitalKeyRepository(context).get();
         if (m == null) {
             JSONObject e = new JSONObject();
-            try { e.put("ok", false).put("msg", "未安装数字钥匙，请登录并从云端下载").put("log", ""); } catch (Throwable ignored) {}
+            try { e.put("ok", false).put("msg", "未安装数字钥匙，请登录并从云端下载").put("log", ""); } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
             return e;
         }
         boolean ok = engine(context).prepare(m);
@@ -204,8 +204,7 @@ public final class BleBridge {
         try {
             o.put("ok", ok).put("msg", ok ? "安全引擎与钥匙已就绪" : "安全引擎初始化失败")
                     .put("log", engine(context).drainLog());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         return o;
     }
 
@@ -255,7 +254,7 @@ public final class BleBridge {
                 checks.put(check("后台检测", true,
                         on ? "应用直连模式：前台服务定时低功耗扫描（已取消系统托管/静默扫描/开机自启）"
                                 : "未开启近车/离车开关"));
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
             o.put("checks", checks);
 
             // 返回完整认证日志供 App 内诊断直接查看（无需连接电脑抓 logcat）
@@ -272,8 +271,7 @@ public final class BleBridge {
                                 + " · 有效期=" + ks.optString("validFrom", "?") + " ~ " + ks.optString("validUntil", "?")
                                 + " · 剩余=" + ks.optInt("daysLeft", -1) + " 天"));
                 o.put("checks", checks);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         } catch (Throwable t) {
             o.put("ok", false).put("msg", String.valueOf(t));
         }
@@ -284,8 +282,7 @@ public final class BleBridge {
         JSONObject c = new JSONObject();
         try {
             c.put("name", name).put("ok", ok).put("detail", detail);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         return c;
     }
 
@@ -329,8 +326,7 @@ public final class BleBridge {
                             .put("summary", m.maskedSummary())
                             .put("notAfter", repo.notAfter())
                             .put("daysLeft", repo.daysLeft());
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
                 return ok;
             }
             // 先连车再下载：先拿到车机 GATT 链路并 SELECT AID 通过，再走云端签发/下载，
@@ -373,13 +369,12 @@ public final class BleBridge {
                             .put("notAfter", new DigitalKeyRepository(context).notAfter());
                 } else {
                     if (preLinked) {
-                        try { eng.release(); } catch (Throwable ignored) {}
+                        try { eng.release(); } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
                     }
                     out.put("ok", false)
                             .put("msg", "钥匙缺失或已到期，自动下载失败：" + r.optString("msg", "未知"));
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
             return out;
         }
     }
@@ -390,22 +385,19 @@ public final class BleBridge {
         if (cmd == null) {
             try {
                 o.put("ok", false).put("msg", "不支持的蓝牙指令：" + command);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
             return o;
         }
         if (!BlePermissions.hasAll(context)) {
             try {
                 o.put("ok", false).put("msg", BlePermissions.userMessage(context));
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
             return o;
         }
         if (!BlePermissions.adapterEnabled(context)) {
             try {
                 o.put("ok", false).put("msg", "请先开启手机蓝牙");
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
             return o;
         }
         // 点击解锁/锁车等蓝牙操作时，自动判断钥匙是否存在/到期，缺失即云端补下载安装
@@ -418,8 +410,7 @@ public final class BleBridge {
                     o.put("ok", false).put("timeout", false).put("needKey", true)
                             .put("msg", ek.optString("msg", "数字钥匙不可用"))
                             .put("log", ek.optString("log", ""));
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
                 return o;
             }
             m = repo.get();
@@ -427,8 +418,7 @@ public final class BleBridge {
         if (m == null) {
             try {
                 o.put("ok", false).put("msg", "数字钥匙不可用");
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
             return o;
         }
         BleEngine e = engine(context);
@@ -475,8 +465,7 @@ public final class BleBridge {
                     .put("distance", e.lastDistance())
                     .put("msg", msg)
                     .put("log", e.drainLog());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         return o;
     }
 
@@ -651,8 +640,7 @@ public final class BleBridge {
                         ctx.startActivity(it);
                         opened = true;
                         break;
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
                 }
                 if (!opened) {
                     try {
@@ -660,8 +648,7 @@ public final class BleBridge {
                                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
                         ctx.startActivity(it);
                         opened = true;
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
                 }
             }
             if (!opened) {
@@ -672,15 +659,14 @@ public final class BleBridge {
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
                     ctx.startActivity(it);
                     opened = true;
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
             }
             o.put("ok", opened)
                     .put("msg", opened
                             ? "请在系统设置中允许本应用「自启动」和「后台运行」，这样划掉后台/重启手机后也能自动恢复蓝牙感应"
                             : "无法打开自启动设置，请手动到系统设置 → 应用 → 自启动 中允许本应用");
         } catch (Throwable t) {
-            try { o.put("ok", false).put("msg", "打开自启动设置失败：" + t); } catch (Throwable ignored) {}
+            try { o.put("ok", false).put("msg", "打开自启动设置失败：" + t); } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         }
         return o;
     }
@@ -757,7 +743,7 @@ public final class BleBridge {
             o.put("ok", true).put("running", true).put("msg", "已开始自动搜索并绑定车辆");
         } catch (Throwable t) {
             autoBindRunning = false;
-            try { o.put("ok", false).put("msg", "启动自动搜索失败：" + t); } catch (Throwable ignored) {}
+            try { o.put("ok", false).put("msg", "启动自动搜索失败：" + t); } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         }
         return o;
     }
@@ -775,7 +761,7 @@ public final class BleBridge {
                         .put("msg", "已绑定车辆蓝牙地址 " + up + "，靠近车辆后可直接连接");
             }
         } catch (Throwable t) {
-            try { o.put("ok", false).put("msg", "绑定失败：" + t); } catch (Throwable ignored) {}
+            try { o.put("ok", false).put("msg", "绑定失败：" + t); } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         }
         return o;
     }
@@ -822,8 +808,7 @@ public final class BleBridge {
             try {
                 o.put("ok", false).put("msg", "读取已配对设备失败：" + t)
                         .put("devices", arr).put("bound", "");
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         }
         return o;
     }
@@ -872,8 +857,7 @@ public final class BleBridge {
         } catch (Throwable t) {
             try {
                 o.put("ok", false).put("msg", "搜索失败：" + t).put("devices", arr);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         }
         return o;
     }
@@ -901,7 +885,7 @@ public final class BleBridge {
             eng.release();
             o.put("ok", true).put("msg", "已清除车辆蓝牙地址，靠近车辆后重新扫描识别");
         } catch (Throwable t) {
-            try { o.put("ok", false).put("msg", "清除失败：" + t); } catch (Throwable ignored) {}
+            try { o.put("ok", false).put("msg", "清除失败：" + t); } catch (Throwable ignored) { SxLog.quiet("BleBridge", ignored); }
         }
         return o;
     }

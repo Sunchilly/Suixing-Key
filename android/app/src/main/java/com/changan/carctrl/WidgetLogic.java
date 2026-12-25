@@ -67,7 +67,7 @@ public final class WidgetLogic {
         final java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
         return () -> {
             if (pr != null && done.compareAndSet(false, true)) {
-                try { pr.finish(); } catch (Exception ignored) {}
+                try { pr.finish(); } catch (Exception ignored) { SxLog.quiet("WidgetLogic", ignored); }
             }
         };
     }
@@ -185,7 +185,7 @@ public final class WidgetLogic {
                 refreshAll(ctx, cls, null); // 结果必须立刻重绘，否则卡片停在旧状态
                 final String toast = ok ? ("「" + label + "」已下发") : ("「" + label + "」失败：" + shortMsg);
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    try { Toast.makeText(ctx, toast, Toast.LENGTH_SHORT).show(); } catch (Exception ignore) {}
+                    try { Toast.makeText(ctx, toast, Toast.LENGTH_SHORT).show(); } catch (Exception ignore) { SxLog.quiet("WidgetLogic", ignore); }
                 });
             } finally {
                 completed.set(true);
@@ -230,13 +230,13 @@ public final class WidgetLogic {
                     WidgetBarProvider.class, WidgetAcProvider.class };
             for (Class<?> p : providers) refreshAll(ctx, p, null);
             new Handler(Looper.getMainLooper()).post(() -> {
-                try { Toast.makeText(ctx, toast, Toast.LENGTH_SHORT).show(); } catch (Exception ignore) {}
+                try { Toast.makeText(ctx, toast, Toast.LENGTH_SHORT).show(); } catch (Exception ignore) { SxLog.quiet("WidgetLogic", ignore); }
             });
         } catch (Exception e) {
             Log.w(TAG, "toggleMode", e);
         } finally {
             if (pr != null) {
-                try { pr.finish(); } catch (Exception ignored) {}
+                try { pr.finish(); } catch (Exception ignored) { SxLog.quiet("WidgetLogic", ignored); }
             }
         }
     }
@@ -356,9 +356,9 @@ public final class WidgetLogic {
                         saveCarStatus(ctx, car);
                         refreshAll(ctx, WidgetAcProvider.class, null);
                     }
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { SxLog.quiet("WidgetLogic", ignored); }
             });
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { SxLog.quiet("WidgetLogic", ignored); }
     }
 
     /** 刷新车况：dispatch status -> 写缓存 -> 刷新全部该样式实例 */
@@ -386,16 +386,15 @@ public final class WidgetLogic {
                     int[] widgetIds = AppWidgetManager.getInstance(ctx)
                             .getAppWidgetIds(new ComponentName(ctx, cls));
                     if (widgetIds != null) for (int widgetId : widgetIds) setStatus(ctx, widgetId, refreshLabel);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) { SxLog.quiet("WidgetLogic", ignored); }
                 if (!ok) {
                     final String f = err == null ? "车况刷新失败" : ("车况刷新失败：" + err);
                     new Handler(Looper.getMainLooper()).post(() -> {
-                        try { Toast.makeText(ctx, f, Toast.LENGTH_SHORT).show(); } catch (Exception ignore) {}
+                        try { Toast.makeText(ctx, f, Toast.LENGTH_SHORT).show(); } catch (Exception ignore) { SxLog.quiet("WidgetLogic", ignore); }
                     });
                 }
                 refreshAll(ctx, cls, null);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("WidgetLogic", ignored); }
         });
         // 立即结束广播，车况拉取在后台进行
         finishPr.run();
@@ -442,7 +441,7 @@ public final class WidgetLogic {
             ed.putString(K_OUT_TEMP, outT);
             ed.putString(K_AC_SET, setT);
             if (setT != null && !setT.isEmpty()) {
-                try { ed.putInt("ac_temp", (int) Math.round(Double.parseDouble(setT))); } catch (Exception ignore) {}
+                try { ed.putInt("ac_temp", (int) Math.round(Double.parseDouble(setT))); } catch (Exception ignore) { SxLog.quiet("WidgetLogic", ignore); }
             }
             // 迷你小组件「启动/熄火」与锁车状态随实时车况同步，而不是只在本地点按时更新
             // 发动机判定统一走 CarState（fireStatus 为主；云端 engineStatus/engineSpeed 熄火后可能残留旧值）
@@ -473,7 +472,7 @@ public final class WidgetLogic {
                 if (v == null || v == JSONObject.NULL) continue;
                 String s = String.valueOf(v).trim();
                 if (!s.isEmpty() && !"null".equalsIgnoreCase(s)) return s;
-            } catch (Exception ignore) {}
+            } catch (Exception ignore) { SxLog.quiet("WidgetLogic", ignore); }
         }
         return "";
     }
@@ -514,8 +513,7 @@ public final class WidgetLogic {
                 scheduleTick(ctx);
                 renderAll(ctx);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("WidgetLogic", ignored); }
     }
 
     /** 桌面上是否还挂着任意一种样式；全撤掉就停闹钟，不留后台唤醒。 */
@@ -526,8 +524,7 @@ public final class WidgetLogic {
                 int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, p));
                 if (ids != null && ids.length > 0) return true;
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { SxLog.quiet("WidgetLogic", ignored); }
         return false;
     }
 
@@ -558,8 +555,7 @@ public final class WidgetLogic {
         try {
             android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             if (am != null) am.cancel(tickPi(ctx));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("WidgetLogic", ignored); }
     }
 
     /** 只读缓存重画四种样式，不联网：冷启动、心跳占位、切换通道时用，避免卡片先白一下。 */
@@ -576,8 +572,7 @@ public final class WidgetLogic {
                 if (ids == null) continue;
                 for (int id : ids) setStatus(ctx, id, label);
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) { SxLog.quiet("WidgetLogic", ignored); }
     }
 
     /**
@@ -625,7 +620,7 @@ public final class WidgetLogic {
                 Object v = o.opt(k);
                 if (v instanceof Number) return ((Number) v).doubleValue();
                 if (v instanceof String && !((String) v).isEmpty()) return Double.parseDouble((String) v);
-            } catch (Exception ignore) {}
+            } catch (Exception ignore) { SxLog.quiet("WidgetLogic", ignore); }
         }
         return -1;
     }

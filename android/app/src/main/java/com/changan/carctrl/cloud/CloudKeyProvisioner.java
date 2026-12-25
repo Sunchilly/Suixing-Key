@@ -1,5 +1,7 @@
 package com.changan.carctrl.cloud;
 
+import com.changan.carctrl.SxLog;
+
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.util.Log;
@@ -152,10 +154,9 @@ public final class CloudKeyProvisioner {
             try {
                 ctx.getSharedPreferences("cywall_probe", Context.MODE_PRIVATE).edit()
                         .putBoolean("ok", true).putLong("started", System.currentTimeMillis()).apply();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); }
         }
-        try { tls.initCyWall(ctx, lic); } catch (Throwable ignored) {}
+        try { tls.initCyWall(ctx, lic); } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); }
 
         CyWallSetupResult setup;
         try { setup = tls.setup(); } catch (Throwable t) { setup = null; say("setup 异常: " + t); }
@@ -171,7 +172,7 @@ public final class CloudKeyProvisioner {
             if (probe != null && probe.getSocketDescriptor() >= 0) {
                 tls.tlsClose(probe.getSocketDescriptor());
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); }
         for (int i = 1; i < 4 && !connected; i++) {
             try {
                 ConnectionInfoObject c = tls.tlsConnect(host, 443, 12000);
@@ -180,7 +181,7 @@ public final class CloudKeyProvisioner {
                     identityOk = true;
                     connected = true;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); }
             if (!connected) {
                 try { Thread.sleep(2000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
             }
@@ -211,7 +212,7 @@ public final class CloudKeyProvisioner {
                     .append("\r\nConnection: close\r\nUser-Agent: okhttp/3.10.0\r\n\r\n")
                     .append(body);
             byte[] req = sb.toString().getBytes(UTF8);
-            try { tls.tlsWrite(fd, req); } catch (Throwable ignored) {}
+            try { tls.tlsWrite(fd, req); } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); }
 
             StringBuilder resp = new StringBuilder();
             int emptyStreak = 0;
@@ -252,7 +253,7 @@ public final class CloudKeyProvisioner {
             say("post(" + method + ") 异常: " + t);
             return null;
         } finally {
-            if (fd >= 0) { try { tls.tlsClose(fd); } catch (Throwable ignored) {} }
+            if (fd >= 0) { try { tls.tlsClose(fd); } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); } }
         }
     }
 
@@ -464,7 +465,7 @@ public final class CloudKeyProvisioner {
             try {
                 new File(ctx.getFilesDir(), "store.db").delete();
                 new File(ctx.getFilesDir(), "store.db-journal").delete();
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); }
             SecureStorageImpl.clearAll();
             tlsReady = false;
             if (!ensureTlsIdentity()) {
@@ -499,7 +500,7 @@ public final class CloudKeyProvisioner {
             SecureStorageImpl.addSecureData("privkey", reg.privKey);
             SecureStorageImpl.addSecureData("jwtToken", reg.jwt);
             if (!reg.userHash.isEmpty()) SecureStorageImpl.addSecureData("userIdHashData", reg.userHash);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); }
 
         // 对账：优先认领已有钥匙
         say("② 对账（认领已有钥匙）");
@@ -543,7 +544,7 @@ public final class CloudKeyProvisioner {
         try { digest = MessageDigest.getInstance("SHA-256").digest(csrBody); }
         catch (Throwable t) { return new Result(false, "签名失败", null); }
         byte[] sig = null;
-        try { sig = cy.rsaSign(digest, digest.length); } catch (Throwable ignored) {}
+        try { sig = cy.rsaSign(digest, digest.length); } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); }
         if (sig == null || sig.length < 0x40) return new Result(false, "签名失败", null);
         byte[] wrapped = DkCore.INSTANCE.wrapCsr(csrBody, sig);
         if (wrapped == null) return new Result(false, "开通失败，请稍后重试", null);
@@ -587,7 +588,7 @@ public final class CloudKeyProvisioner {
             try {
                 body.put("cywallid", cywallId);
                 body.put("reqid", reqId);
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) { SxLog.quiet("CloudKeyProvisioner", ignored); }
             JSONObject r = post("reqVkDownload", body.toString(), reg.jwt);
             if (r == null) {
                 stillPending = true;

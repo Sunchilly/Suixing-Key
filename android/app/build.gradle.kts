@@ -47,8 +47,8 @@ android {
         applicationId = "com.changan.carctrl"
         minSdk = 26
         targetSdk = 37
-        versionCode = 158
-        versionName = "5.2.10"
+        versionCode = 161
+        versionName = "5.2.10.3-测试"
 
         // 只发 arm64：CyWall 原生库仅有 arm64 版本，混入其它 ABI 会装不上
         ndk { abiFilters += listOf("arm64-v8a") }
@@ -115,5 +115,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.8.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
+
+    // 协议层是最容易悄悄错位的地方，先补最小回归
+    testImplementation("junit:junit:4.13.2")
 }
 

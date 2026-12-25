@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble;
 
+import com.changan.carctrl.SxLog;
+
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
@@ -116,8 +118,7 @@ public final class BleScanner {
             if (pool != null && !pool.isEmpty()) {
                 for (String s : pool.split("[,;\\n]")) addUniqueMac(out, s);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
         return out;
     }
 
@@ -141,8 +142,7 @@ public final class BleScanner {
             ctx.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().remove(K_SAVED_MAC).remove(K_SAVED_MACS).apply();
             Log.i(TAG, "已清除记住的车辆 MAC");
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
     }
 
     /**
@@ -194,8 +194,7 @@ public final class BleScanner {
                     pairedCount++;
                     out.add(makeHistoryHit(up, name, "系统配对表"));
                     Log.i(TAG, "系统蓝牙已配对候选 " + mask(up) + (name == null ? "" : " (" + name + ")"));
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
             }
         } catch (Throwable t) {
             Log.i(TAG, "读取系统已配对蓝牙设备失败 " + t);
@@ -277,8 +276,8 @@ public final class BleScanner {
             Process p = Runtime.getRuntime().exec(cmd);
             String out = readStream(p.getInputStream());
             String err = readStream(p.getErrorStream());
-            try { p.waitFor(2000L, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (Throwable ignored) {}
-            try { p.destroy(); } catch (Throwable ignored) {}
+            try { p.waitFor(2000L, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
+            try { p.destroy(); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
             if (out == null || out.length() < 200) {
                 Log.i(TAG, "dumpsys 通道无有效输出 " + cmd[1] + " len=" + (out == null ? 0 : out.length())
                         + " err=" + (err == null ? "" : err.trim().replace("\n", " ").substring(0, Math.min(120, err.trim().length()))));
@@ -324,8 +323,8 @@ public final class BleScanner {
             Log.i(TAG, "Binder.dump(" + service + ") 异常 " + t);
             return null;
         } finally {
-            if (fos != null) try { fos.close(); } catch (Throwable ignored) {}
-            if (tmp != null) try { tmp.delete(); } catch (Throwable ignored) {}
+            if (fos != null) try { fos.close(); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
+            if (tmp != null) try { tmp.delete(); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
         }
     }
 
@@ -342,7 +341,7 @@ public final class BleScanner {
         } catch (Throwable ignored) {
             return null;
         } finally {
-            try { is.close(); } catch (Throwable ignored) {}
+            try { is.close(); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
         }
     }
 
@@ -386,8 +385,7 @@ public final class BleScanner {
                 org.json.JSONArray a = (org.json.JSONArray) node;
                 for (int i = 0; i < a.length(); i++) collectMacs(a.opt(i), key, out);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
     }
 
     /** 1 米处参考 RSSI 与路径损耗指数（BLE 普遍分布经验值：1m 约 -55~-60 dBm）。 */
@@ -449,24 +447,20 @@ public final class BleScanner {
         try {
             filters.add(new android.bluetooth.le.ScanFilter.Builder()
                     .setServiceUuid(new ParcelUuid(ADVERT_UUID)).build());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
         try {
             for (String learned : knownMacs(ctx)) {
                 try {
                     filters.add(new android.bluetooth.le.ScanFilter.Builder()
                             .setDeviceAddress(learned.toUpperCase(Locale.ROOT)).build());
-                } catch (Throwable ignored) {
-                }
+                } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
         try {
             // MIUI 对 filters == null / 空列表判定为「无过滤扫描」，灭屏时直接拒绝；
             // 放入一个不带条件的 ScanFilter 对象（亮屏匹配所有广播），使扫描走带过滤的硬件通道。
             filters.add(new android.bluetooth.le.ScanFilter.Builder().build());
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
         if (filters.isEmpty()) return new ArrayList<>();
         return scanImpl(ctx, durationMs, sink, true, filters);
     }
@@ -483,8 +477,7 @@ public final class BleScanner {
                     try {
                         filters.add(new android.bluetooth.le.ScanFilter.Builder()
                                 .setDeviceAddress(m.trim().toUpperCase(Locale.ROOT)).build());
-                    } catch (Throwable ignored) {
-                    }
+                    } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
                 }
             }
         }
@@ -562,8 +555,7 @@ public final class BleScanner {
         } finally {
             try {
                 scanner.stopScan(cb);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
             SCAN_LOCK.unlock();
         }
         log(sink, ok ? ("车机已唤醒 " + up + " rssi=" + lastRssi[0]) : ("定向唤醒未命中 " + up));
@@ -702,8 +694,7 @@ public final class BleScanner {
         } finally {
             try {
                 scanner.stopScan(cb);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
             SCAN_LOCK.unlock();
         }
         List<Hit> list = new ArrayList<>(map.values());
@@ -785,7 +776,7 @@ public final class BleScanner {
             } catch (SecurityException se) {
                 log(sink, "广播采样权限不足 " + se);
             } finally {
-                try { scanner.stopScan(cb); } catch (Throwable ignored) {}
+                try { scanner.stopScan(cb); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
                 SCAN_LOCK.unlock();
             }
         } catch (Throwable t) {
@@ -876,7 +867,7 @@ public final class BleScanner {
             } catch (SecurityException se) {
                 log(sink, "精确地址采样权限不足 " + se);
             } finally {
-                try { scanner.stopScan(cb); } catch (Throwable ignored) {}
+                try { scanner.stopScan(cb); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
                 SCAN_LOCK.unlock();
             }
         } catch (Throwable t) {
@@ -927,8 +918,7 @@ public final class BleScanner {
             ScanRecord rec = result.getScanRecord();
             try {
                 name = d.getName();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
             if (name == null || name.isEmpty()) {
                 if (rec != null) {
                     name = rec.getDeviceName();
@@ -962,8 +952,7 @@ public final class BleScanner {
             if (h.vehicleService || isVehicleName(h.name) || isVehicleOui(key)) {
                 notePresence(h.rssi, h.name);
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
     }
 
     /**
@@ -994,8 +983,7 @@ public final class BleScanner {
             }
             sp.edit().putString(K_SAVED_MAC, up).putString(K_SAVED_MACS, sb.toString()).apply();
             Log.i(TAG, "已记住车辆 MAC " + mask(up));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
     }
 
     /** 日志里只留尾两位，别把车机地址完整写进 logcat */

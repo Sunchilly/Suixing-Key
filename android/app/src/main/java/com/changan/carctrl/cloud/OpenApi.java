@@ -1,5 +1,7 @@
 package com.changan.carctrl.cloud;
 
+import com.changan.carctrl.SxLog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
@@ -220,7 +222,7 @@ public class OpenApi {
         if (data instanceof JSONObject) {
             car = (JSONObject) data;
         } else if (data instanceof String) {
-            try { car = new JSONObject((String) data); } catch (Exception ignored) {}
+            try { car = new JSONObject((String) data); } catch (Exception ignored) { SxLog.quiet("OpenApi", ignored); }
         }
         out.put("carStatus", car);
         out.put("data", data == null ? JSONObject.NULL : data);

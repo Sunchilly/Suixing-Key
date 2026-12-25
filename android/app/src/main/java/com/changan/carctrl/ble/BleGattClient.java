@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble;
 
+import com.changan.carctrl.SxLog;
+
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
@@ -161,7 +163,7 @@ public final class BleGattClient {
             log("未指定目标车辆 MAC，请先靠近车辆扫描发现");
             return false;
         }
-        log("目标 " + mac);
+        log("目标 " + SxLog.mac(mac));
         long budget = Math.max(1000L, timeoutMs);
         long deadline = System.currentTimeMillis() + budget;
         try {
@@ -193,7 +195,7 @@ public final class BleGattClient {
                 log("未找到目标蓝牙设备");
                 return false;
             }
-            log("目标 " + device.getAddress());
+            log("目标 " + SxLog.mac(device.getAddress()));
             // 回退：应用内直连（autoConnect=false）。autoConnect=true 会把建链移交给系统蓝牙栈托管，
             // 实测车端数字钥匙对系统托管链路不认可（无法点火/感应解锁），故恢复由 App 主动直连。
             resetLatches();
@@ -410,8 +412,7 @@ public final class BleGattClient {
             }
             try {
                 Thread.sleep(500);
-            } catch (InterruptedException ignored) {
-            }
+            } catch (InterruptedException ignored) { SxLog.quiet("BleGattClient", ignored); }
         }
         if (!written) {
             log("写入失败");
@@ -419,8 +420,7 @@ public final class BleGattClient {
         }
         try {
             Thread.sleep(250);
-        } catch (InterruptedException ignored) {
-        }
+        } catch (InterruptedException ignored) { SxLog.quiet("BleGattClient", ignored); }
         long deadline = System.currentTimeMillis() + waitSec * 1000L;
         byte[] pending = new byte[0];
         while (System.currentTimeMillis() < deadline) {
@@ -513,14 +513,12 @@ public final class BleGattClient {
             if (g != null) {
                 g.disconnect();
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleGattClient", ignored); }
         try {
             if (g != null) {
                 g.close();
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("BleGattClient", ignored); }
     }
 
     private void log(String s) {

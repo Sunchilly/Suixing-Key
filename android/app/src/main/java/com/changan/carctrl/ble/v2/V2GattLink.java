@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble.v2;
 
+import com.changan.carctrl.SxLog;
+
 import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -88,7 +90,7 @@ public final class V2GattLink {
     public void close() {
         closing = true;
         stopHeartbeat();
-        try { if (gatt != null) { gatt.disconnect(); gatt.close(); } } catch (Throwable ignored) {}
+        try { if (gatt != null) { gatt.disconnect(); gatt.close(); } } catch (Throwable ignored) { SxLog.quiet("V2GattLink", ignored); }
         gatt = null;
         authenticated = false;
         state("closed", "");

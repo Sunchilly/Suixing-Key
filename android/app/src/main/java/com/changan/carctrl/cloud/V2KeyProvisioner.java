@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble.v2;
 
+import com.changan.carctrl.SxLog;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
@@ -250,7 +252,7 @@ public final class V2KeyProvisioner {
             try {
                 out.put("ok", false);
                 out.put("error", t.getClass().getSimpleName() + ": " + t.getMessage());
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) { SxLog.quiet("V2KeyProvisioner", ignored); }
         }
         return out;
     }
@@ -452,7 +454,7 @@ public final class V2KeyProvisioner {
             o.put("phoneType", phoneType());
             o.put("osVersion", "Android " + Build.VERSION.RELEASE);
             o.put("sdkVersion", Build.VERSION.SDK_INT);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { SxLog.quiet("V2KeyProvisioner", ignored); }
         return o.toString();
     }
 
@@ -530,7 +532,7 @@ public final class V2KeyProvisioner {
             JSONObject o = new JSONObject(text);
             id = firstNonEmpty(o, "cardID", "cardId", "id");
             info = firstNonEmpty(o, "value", "cardInfo", "cardInfoValue");
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { SxLog.quiet("V2KeyProvisioner", ignored); }
         if (info.isEmpty()) {
             for (String sep : new String[]{":", "|", ",", ";"}) {
                 int i = text.indexOf(sep);
@@ -566,7 +568,7 @@ public final class V2KeyProvisioner {
             JSONObject o = new JSONObject(text);
             String v = firstNonEmpty(o, "dKey", "dkey", "value");
             if (isHex(v)) return normalizeHex(v);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { SxLog.quiet("V2KeyProvisioner", ignored); }
         if (plain.length >= 16) {
             byte[] k = new byte[16];
             System.arraycopy(plain, 0, k, 0, 16);
@@ -680,7 +682,7 @@ public final class V2KeyProvisioner {
         Object d = r == null ? null : r.opt("data");
         if (d instanceof JSONObject) return (JSONObject) d;
         if (d instanceof String) {
-            try { return new JSONObject((String) d); } catch (Exception ignored) {}
+            try { return new JSONObject((String) d); } catch (Exception ignored) { SxLog.quiet("V2KeyProvisioner", ignored); }
         }
         return new JSONObject();
     }
@@ -691,9 +693,9 @@ public final class V2KeyProvisioner {
         if (d instanceof String) {
             String s = ((String) d).trim();
             if (s.startsWith("[")) {
-                try { return new JSONArray(s); } catch (Exception ignored) {}
+                try { return new JSONArray(s); } catch (Exception ignored) { SxLog.quiet("V2KeyProvisioner", ignored); }
             } else if (s.startsWith("{")) {
-                try { d = new JSONObject(s); } catch (Exception ignored) {}
+                try { d = new JSONObject(s); } catch (Exception ignored) { SxLog.quiet("V2KeyProvisioner", ignored); }
             }
         }
         if (d instanceof JSONArray) return (JSONArray) d;
@@ -759,7 +761,7 @@ public final class V2KeyProvisioner {
             o.put("cardInfoEncLen", d.optString("cardInfoEnc", "").length());
             o.put("dkeyEncLen", d.optString("dkeyEnc", "").length());
             o.put("bleMac", d.optString("bleMac", ""));
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { SxLog.quiet("V2KeyProvisioner", ignored); }
         return o;
     }
 
@@ -772,7 +774,7 @@ public final class V2KeyProvisioner {
             o.put("dKey", m.dKey);
             o.put("bleMac", m.bleMac == null ? "" : m.bleMac);
             o.put("protocolType", m.protocolType);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) { SxLog.quiet("V2KeyProvisioner", ignored); }
         return o;
     }
 }

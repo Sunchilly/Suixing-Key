@@ -36,7 +36,7 @@ public final class V2Bridge {
             o.put("userId", mask(c.getSharedPreferences("carctrl", Context.MODE_PRIVATE)
                     .getString("userId", "")));
         } catch (Exception e) {
-            try { o.put("error", e.toString()); } catch (Exception ignored) {}
+            try { o.put("error", e.toString()); } catch (Exception ignored) { SxLog.quiet("V2Bridge", ignored); }
         }
         return o;
     }
@@ -58,7 +58,7 @@ public final class V2Bridge {
             o.put("ok", true);
             o.put("presence", enable);
         } catch (Exception e) {
-            try { o.put("ok", false).put("error", e.getMessage()); } catch (Exception ignored) {}
+            try { o.put("ok", false).put("error", e.getMessage()); } catch (Exception ignored) { SxLog.quiet("V2Bridge", ignored); }
         }
         return o;
     }

@@ -1,5 +1,7 @@
 package com.changan.carctrl.engine.cywall;
 
+import com.changan.carctrl.SxLog;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -63,8 +65,7 @@ public final class CyWall {
                 return;
             }
             ctx.startService(new Intent(ctx, CyWallProbeService.class));
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) { SxLog.quiet("CyWall", ignored); }
     }
 
     /** 等待最多 1.6 秒让子进程探针给出结论，避免阻塞调用线程。 */
@@ -227,8 +228,7 @@ public final class CyWall {
         if (nativeMode) {
             try {
                 return nativeCy.CYWALLWrapperGetVersion();
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("CyWall", ignored); }
         }
         return "java-1.0";
     }

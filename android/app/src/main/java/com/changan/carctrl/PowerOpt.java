@@ -40,7 +40,7 @@ public final class PowerOpt {
                     .put("needed", Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
                     .put("ok", ignored(ctx));
         } catch (Throwable t) {
-            try { o.put("ok", false).put("msg", String.valueOf(t)); } catch (Throwable ignored) {}
+            try { o.put("ok", false).put("msg", String.valueOf(t)); } catch (Throwable ignored) { SxLog.quiet("PowerOpt", ignored); }
         }
         return o;
     }
@@ -66,8 +66,7 @@ public final class PowerOpt {
                         .setData(Uri.parse("package:" + ctx.getPackageName()))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 ctx.startActivity(it);
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { SxLog.quiet("PowerOpt", ignored); }
             return false;
         }
     }
