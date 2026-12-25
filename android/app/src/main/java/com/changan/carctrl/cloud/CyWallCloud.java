@@ -7,9 +7,9 @@ import android.content.ContextWrapper;
 import android.util.Log;
 
 import com.changan.carctrl.key.DigitalKeyRepository;
-import com.com.forpro.guard.handlers.CYWALLController;
-import com.gieseckedeverient.vkeyapp.vkeytools.cywalltls.CyWallWrapper;
-import com.gieseckedeverient.vkeyapp.vkeytools.cywalltls.tls.ConnectionInfoObject;
+import com.changan.dkey.handlers.CYWALLController;
+import com.changan.dkey.tools.cywalltls.CyWallWrapper;
+import com.changan.dkey.tools.cywalltls.tls.ConnectionInfoObject;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

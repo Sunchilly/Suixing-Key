@@ -1,4 +1,4 @@
-package com.gieseckedeverient.vkeyapp.vkeytools;
+package com.changan.dkey.tools;
 
 import io.github.aw1y2z.changan.data.DkCore;
 

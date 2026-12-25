@@ -8,8 +8,8 @@ import android.content.SharedPreferences;
 import android.util.Log;
 
 import com.changan.carctrl.R;
-import com.com.forpro.guard.handlers.CYWALLController;
-import com.gieseckedeverient.vkeyapp.vkeytools.impl.SecureStorageImpl;
+import com.changan.dkey.handlers.CYWALLController;
+import com.changan.dkey.tools.impl.SecureStorageImpl;
 
 /**
  * CyWall 门面：优先使用我们自己的 JNI 类（直接绑定 libcywall_wrapper.so，

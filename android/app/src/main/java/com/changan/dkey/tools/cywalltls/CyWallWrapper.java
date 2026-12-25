@@ -5,11 +5,11 @@
  * libcywall_wrapper.so 内完成，本仓库不包含该原生库。
  * 类名与包名由原生侧按全限定名绑定，改动会导致运行期绑定失败，请勿重命名。
  */
-package com.gieseckedeverient.vkeyapp.vkeytools.cywalltls;
+package com.changan.dkey.tools.cywalltls;
 
 import android.content.Context;
 import android.content.ContextWrapper;
-import com.gieseckedeverient.vkeyapp.vkeytools.cywalltls.tls.ConnectionInfoObject;
+import com.changan.dkey.tools.cywalltls.tls.ConnectionInfoObject;
 
 public final class CyWallWrapper {
     public static final int CYWALL_SUCCESS = 0;

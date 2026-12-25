@@ -6,7 +6,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.IBinder;
 
-import com.com.forpro.guard.handlers.CYWALLController;
+import com.changan.dkey.handlers.CYWALLController;
 
 /**
  * CyWall 原生初始化探针，运行在独立进程 :cywallprobe。

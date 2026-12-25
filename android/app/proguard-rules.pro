@@ -25,8 +25,7 @@
 -keep class com.changan.carctrl.cloud.** { *; }
 
 # ---- 3. 按字符串反射定位的钥匙工具类（类名、方法名、构造器都要在）----
--keep class com.gieseckedeverient.** { *; }
--keep class com.com.forpro.** { *; }
+-keep class com.changan.dkey.** { *; }
 -keep class io.github.aw1y2z.changan.** { *; }
 
 # 反射调用需要保留泛型签名与注解信息

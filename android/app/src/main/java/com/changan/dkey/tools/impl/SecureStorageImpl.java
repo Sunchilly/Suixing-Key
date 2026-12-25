@@ -1,4 +1,4 @@
-package com.gieseckedeverient.vkeyapp.vkeytools.impl;
+package com.changan.dkey.tools.impl;
 
 import android.content.Context;
 import java.io.File;
@@ -6,11 +6,10 @@ import java.io.File;
 /**
  * CyWall native 库通过 JNI 反调的 Java 存储类。
  *
- * libcywall_wrapper.so 的 storageWrite/storageRead 在运行时会调用
- * com/gieseckedeverient/vkeyapp/vkeytools/impl/SecureStorageImpl 的
+ * libcywall_wrapper.so 的 storageWrite/storageRead 在运行时会按固定类名调用
+ * 本包 impl 下的 SecureStorageImpl，
  * addSecureData(String,String) / getSecureDataString(String)。
- * v1.8.4 之所以没有该类也能工作，是因为那时依赖外部 dex；
- * v4.x 移除了该 dex，必须自行提供同名同签名的类，否则
+ * 该类必须与原生库约定的包名、类名、签名完全一致，否则
  * storageWrite("cywallId", ...) 会抛 ClassNotFoundException。
  *
  * 逻辑：SharedPreferences(cywall_store) 持久化，

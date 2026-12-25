@@ -125,7 +125,7 @@ public final class BleBridge {
                     .put("permissionMsg", BlePermissions.userMessage(context));
             o.put("backend", CyWall.get(context).backend());
             o.put("ctrlMode", ctrlMode(context));
-            o.put("nativeLoaded", com.com.forpro.guard.handlers.CYWALLController.isLoaded());
+            o.put("nativeLoaded", com.changan.dkey.handlers.CYWALLController.isLoaded());
             BleEngine e = engine(context);
             int rssi = e.lastRssi();
             // connected=会话有效（可直接下发）；gattConnected=链路已连（可能待认证）；state 区分 connected / linked
@@ -216,7 +216,7 @@ public final class BleBridge {
             boolean enabled = BlePermissions.adapterEnabled(context);
             boolean keyReady = m != null;
             CyWall cy = CyWall.get(context);
-            boolean nativeLoaded = com.com.forpro.guard.handlers.CYWALLController.isLoaded();
+            boolean nativeLoaded = com.changan.dkey.handlers.CYWALLController.isLoaded();
             boolean connected = engine(context).isSessionValid();
             boolean gattConnected = engine(context).isGattConnected();
             boolean ready = keyReady && perms && enabled;
@@ -678,7 +678,7 @@ public final class BleBridge {
             // 纯 Java 协议栈与本地原生库做逐字节回归校验，结果放进 vectors 子对象。
             o.put("vectors", com.changan.carctrl.engine.protocol.EngineSelfTest.run());
             o.put("ok", true)
-                    .put("nativeLoaded", com.com.forpro.guard.handlers.CYWALLController.isLoaded())
+                    .put("nativeLoaded", com.changan.dkey.handlers.CYWALLController.isLoaded())
                     .put("backend", CyWall.get(context).backend())
                     .put("writeUuid", com.changan.carctrl.ble.BleGattClient.WRITE_UUID.toString())
                     .put("notifyUuid", com.changan.carctrl.ble.BleGattClient.NOTIFY_UUID.toString())
