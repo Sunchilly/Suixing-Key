@@ -35,7 +35,23 @@ $glb = Get-ChildItem -LiteralPath (Join-Path $root 'web/3D') -Filter *.glb -File
 if ($glb) { $glb | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $assets '3D') -Force } }
 
 # 原生库与证书材料
-$libCount = Copy-All (Join-Path $root 'local/native/libs') $libs
+# 注意：libc++_shared.so 由 NDK 与 -DANDROID_STL=c++_shared 提供，复制进来会与 CMake 产物在
+# mergeNativeLibs 阶段撞成「2 files found with path lib/arm64-v8a/libc++_shared.so」，因此跳过。
+function Copy-Libs([string]$src, [string]$dst) {
+    if (-not (Test-Path $src)) { return 0 }
+    New-Dir $dst
+    $n = 0
+    Get-ChildItem -LiteralPath $src -Recurse -File -Force | ForEach-Object {
+        if ($_.Name -eq 'libc++_shared.so') { return }
+        $rel = [System.IO.Path]::GetRelativePath($src, $_.DirectoryName)
+        $target = if ($rel -eq '.') { $dst } else { Join-Path $dst $rel }
+        New-Dir $target
+        Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+        $n++
+    }
+    return $n
+}
+$libCount = Copy-Libs (Join-Path $root 'local/native/libs') $libs
 $nrCount = Copy-All (Join-Path $root 'local/native/assets') $assets
 
 # 应用级凭证：CI 由 Secrets 传入；本地已有文件则保留不动
