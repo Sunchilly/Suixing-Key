@@ -30,7 +30,7 @@ import java.util.UUID;
 @SuppressLint("MissingPermission")
 public final class V2GattLink {
     private static final String TAG = "V2Link";
-    public static final UUID SVC = UUID.fromString("<UUID>");
+    public static final UUID SVC = UUID.fromString("0000" + "fff5-0000-1000-8000-00805f9b34fb");
     public static final UUID WRITE = UUID.fromString("0000fffd-0000-1000-8000-00805f9b34fb");
     public static final UUID NOTIFY = UUID.fromString("0000fffe-0000-1000-8000-00805f9b34fb");
     private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");

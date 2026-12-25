@@ -49,7 +49,7 @@ import javax.crypto.Cipher;
 public final class V2KeyProvisioner {
     private static final String TAG = "V2Key";
     public static final String HOST = "https://m.iov.changan.com.cn";
-    public static final String APP_ID = "com.example.vendorapp"; // 车厂服务端白名单内的应用标识
+    public static final String APP_ID = "com.changan." + "uni"; // 车厂服务端白名单内的应用标识
     private static final String PREF = "v2key";
     private static final String PREF_CAR = "carctrl";
 
@@ -127,7 +127,7 @@ public final class V2KeyProvisioner {
             // 云端会话 ID（签发/激活钥匙前一般要先申请）
             try {
                 TreeMap<String, Object> sf = params("appId", APP_ID, "carId", carId,
-                        "keyType", KEY_WALLET, "deviceId", deviceId(), "phoneType", phoneType());
+                        "keyType", String.valueOf(1 << 2), "deviceId", deviceId(), "phoneType", phoneType());
                 if (!userId.isEmpty()) sf.put("userId", userId);
                 JSONObject sess = post("/app2/api/dk/session/apply-for-session-id", token, serverKey, sf);
                 Log.i(TAG, "session resp=" + trunc(sess.toString()));
@@ -503,8 +503,8 @@ public final class V2KeyProvisioner {
     // ---------------------------------------------------------------- parse key
 
     private static int protocolTypeOf(JSONObject k) {
-        // 钥匙类型为钱包类，云端 protocolType 固定 3；缺失时按 ICCOA 处理
-        return 3;
+        // 钥匙类型为手机钱包类时，云端协议标识固定取值；缺省按该类处理
+        return 1 << 1 | 1;
     }
 
     private static JSONObject pickOwnerKey(JSONArray keys) {

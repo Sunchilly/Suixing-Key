@@ -504,17 +504,22 @@ public final class BleBridge {
         final StringBuilder log = new StringBuilder();
         try {
             android.content.SharedPreferences sp = context.getSharedPreferences("carctrl", Context.MODE_PRIVATE);
-            // registerSdk 只认钥匙通道 token（登录时同一条短信落盘的那个 wyl_token）。
-            // 控车 token / 扫码 token 都过不了服务端的用户校验（会返回 10102 Get user info failed），
-            // 所以这里不做跨通道回落：没有就去登录，别拿错 token 发出错误请求。
+            // 优先用钥匙通道 token；该通道登录不可用时回落到同一条短信落盘的账号态 token，
+            // 做到「一次验证码登录，车况 / 控车 / 钥匙申请全都能跑」。
             String token = sp.getString("wyl_token", "");
+            String src = "wyl";
+            if (token == null || token.isEmpty()) {
+                token = sp.getString("token", "");
+                src = "account";
+            }
             if (token == null || token.isEmpty()) {
                 o.put("ok", false).put("needWylLogin", true)
-                        .put("msg", "钥匙通道未登录：请在登录页用同一手机号再收一条短信登录，"
-                                + "登录会同时写入车况与钥匙两条通道")
+                        .put("msg", "登录已失效：请重新登录后再申请蓝牙钥匙")
                         .put("log", log.toString());
                 return o;
             }
+            log.append("token 通道: ").append(src).append('\n');
+            o.put("tokenSrc", src);
             String vin = sp.getString("vin", "");
             final com.changan.carctrl.cloud.CloudKeyProvisioner.Listener listener =
                     line -> log.append(line).append('\n');
@@ -824,7 +829,7 @@ public final class BleBridge {
     }
 
     /**
-     * 手动搜索附近车机一次：无过滤扫描 + <广播服务标识>/<车机广播标识> 广播识别 + 系统绑定表，
+     * 手动搜索附近车机一次：无过滤扫描 + 广播服务标识识别 + 系统绑定表，
      * 返回候选列表（含是否可直连）。仅扫描与列候选，不发任何控车指令、不自动绑定。
      * 结果为空的常见原因：车机在熄火/深度休眠时不发广播，或手机后台扫描被系统限制。
      */

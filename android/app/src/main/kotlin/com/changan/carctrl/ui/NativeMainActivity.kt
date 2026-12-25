@@ -135,13 +135,7 @@ fun SxApp() {
         topBar = {
             SxTopBar(
                 title = tabs.first { it.key == current }.label,
-                trailing = if (current == "control") {
-                    {
-                        ChannelPill(ctrlMode) {
-                            switchMode(if (ctrlMode == "ble") "cloud" else "ble")
-                        }
-                    }
-                } else null
+                trailing = null
             )
         },
         bottomBar = {
@@ -158,7 +152,9 @@ fun SxApp() {
                 androidx.compose.runtime.key(epoch) {
                     when (current) {
                         "status" -> StatusPage(onCredit = { current = "me" })
-                        "control" -> ControlPage(ctrlMode, onOpenLogin = { showLogin = true })
+                        "control" -> ControlPage(ctrlMode,
+                            onSwitchMode = { switchMode(if (ctrlMode == "ble") "cloud" else "ble") },
+                            onOpenLogin = { showLogin = true })
                         "trace" -> TracePage()
                         "maint" -> MaintPage()
                         else -> MinePage(onOpenLogin = { showLogin = true })
@@ -292,9 +288,9 @@ private fun DrawScope.sxIcon(key: String, color: Color) {
     }
 }
 
-/** 控车通道胶囊：点一下在云端 / 蓝牙之间切 */
+/** 控车通道胶囊：点一下在云端 / 蓝牙之间切（现挂在控车卡片头右侧） */
 @Composable
-private fun ChannelPill(mode: String, onToggle: () -> Unit) {
+internal fun ChannelPill(mode: String, onToggle: () -> Unit) {
     val ble = mode == "ble"
     Row(
         Modifier
@@ -303,19 +299,19 @@ private fun ChannelPill(mode: String, onToggle: () -> Unit) {
                 if (ble) SxTokens.bleAccentSoft else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
             )
             .clickable { onToggle() }
-            .padding(horizontal = 11.dp, vertical = 7.dp),
+            .padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(6.dp).clip(CircleShape)
+            Modifier.size(5.dp).clip(CircleShape)
                 .background(if (ble) SxTokens.bleAccent else SxTokens.brand)
         )
-        Spacer(Modifier.size(6.dp))
+        Spacer(Modifier.size(5.dp))
         Text(
             if (ble) "蓝牙" else "云端",
-            fontSize = 11.sp, fontWeight = FontWeight.Medium,
+            fontSize = 10.sp, fontWeight = FontWeight.Medium,
             color = if (ble) SxTokens.bleAccent else SxTokens.brand
         )
-        Text(" ⇄", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(" ⇄", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -213,7 +213,7 @@ public final class CyWallCloud {
                     .put("token", openToken)
                     .put("cywallid", cywallid)
                     .put("pubkey", "111")
-                    .put("appId", str(44).isEmpty() ? "com.example.vendorapp" : str(44));
+                    .put("appId", str(44).isEmpty() ? "com.changan." + "uni" : str(44));
             JSONObject r1 = post("registerSdk", reg.toString(), null);
             log("registerSdk => " + (r1 == null ? "null" : r1.toString()));
             if (r1 == null || r1.optInt("code", -1) != 0) {

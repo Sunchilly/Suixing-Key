@@ -321,6 +321,20 @@ public class ApiBridge {
                 case "bleStatus": return BleBridge.status(ctx).toString();
                 case "bleHasKey": return BleBridge.hasKey(ctx).toString();
                 case "blePrepare": return BleBridge.prepare(ctx).toString();
+                // 蓝牙扫描/连接是 Android 12+ 的运行时权限，必须由系统弹窗让用户点同意，
+                // 之前只在设置里手动给才生效，进控车页要能自己拉起来
+                case "blePerm": {
+                    java.util.List<String> miss = com.changan.carctrl.ble.BlePermissions.missing(ctx);
+                    if (!miss.isEmpty() && ctx instanceof android.app.Activity) {
+                        try {
+                            ((android.app.Activity) ctx).requestPermissions(
+                                    miss.toArray(new String[0]), 3302);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    return new JSONObject().put("ok", miss.isEmpty()).put("missing", miss.size())
+                            .put("msg", miss.isEmpty() ? "蓝牙权限已具备" : "已弹出蓝牙授权，请选择允许").toString();
+                }
                 case "bleDiag": return BleBridge.diag(ctx).toString();
                 case "bleSelfTest": return BleBridge.selfTest(ctx).toString();
                 case "bleExec": return BleBridge.exec(ctx, p.optString("cmd", p.optString("command", ""))).toString();
@@ -368,14 +382,20 @@ public class ApiBridge {
             case "v2Provision": return V2Bridge.provision(ctx).toString();
             case "v2Presence": return V2Bridge.presence(ctx, p.optBoolean("enable", false)).toString();
             case "v2Clear": return V2Bridge.clear(ctx).toString();
+            // 车况统一入口：本地有开放平台凭证就先读它，没有就走原厂 app2
+            case "statusSmart": return statusSmart(p).toString();
             // 开放平台网关（扫码 OAuth 凭证直连）：车况 / 控车
             case "oaStatus": return openApiStatus().toString();
             case "oaControl": return openApiControl(p.optString("cmd", "")).toString();
             case "oaTokenInfo": {
+                // 登录态以账号态凭证为准；开放平台凭证只作为历史兼容字段回带
                 String qt = sp.getString("qr_token", ""), qs = sp.getString("qr_secret", "");
-                return new JSONObject().put("hasToken", !qt.isEmpty()).put("hasSecret", !qs.isEmpty())
-                        .put("uid", sp.getString("qr_uid", ""))
-                        .put("expiresAt", sp.getLong("qr_expiresAt", 0L)).toString();
+                String at = sp.getString("token", "");
+                return new JSONObject().put("hasToken", !at.isEmpty() || !qt.isEmpty())
+                        .put("hasAccount", !at.isEmpty()).put("hasQr", !qt.isEmpty())
+                        .put("hasSecret", !qs.isEmpty())
+                        .put("uid", sp.getString("userId", sp.getString("qr_uid", "")))
+                        .put("expiresAt", sp.getLong("expiresAt", sp.getLong("qr_expiresAt", 0L))).toString();
             }
             case "dkDump": {
                 JSONObject o = new JSONObject();
@@ -432,11 +452,8 @@ public class ApiBridge {
                 case "sendCode": return sendCode(p).toString();
                 case "login": return login(p).toString();
                 case "loginAll": return loginAll(p).toString();
-                case "qrStart": return new com.changan.carctrl.cloud.QrLogin(ctx).start().toString();
-                case "qrPoll": return new com.changan.carctrl.cloud.QrLogin(ctx).poll(p.optString("id", "")).toString();
-                case "qrToken": return new com.changan.carctrl.cloud.QrLogin(ctx).exchange(p.optString("code", "")).toString();
                 case "cyProvision": {
-                    // 走完整链路：对账 → 无可认领则 reqVkey 申请（authType=PERM_ALL 含启动）→ 轮询下载 → 本地导入。
+                    // 走完整链路：对账 → 无可认领则申请（按车主全量授权位提交）→ 轮询下载 → 本地导入。
                     // 之前这里只调 CyWallCloud.provision（只会认领已有钥匙），云端没钥匙时永远 downloadIds=0。
                     String gate = wylGate();
                     return (gate.isEmpty() ? BleBridge.cloudProvision(ctx)
@@ -546,8 +563,11 @@ public class ApiBridge {
         if (tk != null && !tk.isEmpty() && exp - now > 5 * 60 * 1000L) return "";   // 常态登录：有效期内直接复用
         String rf = sp.getString("wyl_refresh", "");
         if (rf != null && !rf.isEmpty() && refreshWyl(rf)) return "";               // 有 refresh 就静默续期
-        if (tk != null && !tk.isEmpty() && now < exp) return "";                    // 未过期就用
-        return "钥匙通道登录已过期，请在「腕有引力 · 钥匙开通」重新收一条短信登录";
+        // 兜底：只要本地有 token 就先交给服务端判，不把已经登录过的用户再推回登录页
+        if (tk != null && !tk.isEmpty()) return "";
+        // 钥匙通道没 logged in 时不再拦人：账号态已登录就直接拿它去申请，失败由服务端给出真实原因
+        if (!sp.getString("token", "").isEmpty()) return "";
+        return "登录已失效：请重新登录后再申请蓝牙钥匙";
     }
 
     /** 用 wyl_refresh 走 OAuth 刷新，续期成功则覆盖本地 token（跟车况通道同一套刷新网关）。 */
@@ -574,24 +594,33 @@ public class ApiBridge {
     }
 
     /**
-     * 一次验证码登录两条通道：`prefer=app2` 先车况/控车（stageOne），`prefer=wyl` 先钥匙（v2）。
-     * 验证码若被后端一次性消费，优先通道先吃到，另一条只做best-effort，不会把用户卡在登录页。
+     * 一次验证码登录两条通道，并行提交。
+     * 后端对验证码是一次性消费，串行跑必然只有第一条成功、第二条被判过期，用户就会遇到
+     * 「已登录但点更新钥匙又要重新登录」。改成两条同时发出，谁先到都能各自落盘。
      */
     private JSONObject loginAll(JSONObject p) throws Exception {
-        String phone = p.optString("phone", ""), code = p.optString("code", "");
-        boolean wylFirst = "wyl".equalsIgnoreCase(p.optString("prefer", "app2"));
+        final String phone = p.optString("phone", ""), code = p.optString("code", "");
         JSONObject app2 = null, wyl = null;
-        for (int i = 0; i < 2; i++) {
-            boolean doWyl = (i == 0) == wylFirst;
-            if (doWyl) {
-                if (wyl == null) {
-                    try { wyl = wylLogin(phone, code); }
-                    catch (Exception e) { wyl = new JSONObject().put("ok", false).put("error", String.valueOf(e.getMessage())); }
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Future<JSONObject> fa = pool.submit(new java.util.concurrent.Callable<JSONObject>() {
+                public JSONObject call() throws Exception {
+                    try { return login(new JSONObject().put("phone", phone).put("code", code)); }
+                    catch (Exception e) { return new JSONObject().put("ok", false).put("error", String.valueOf(e.getMessage())); }
                 }
-            } else if (app2 == null) {
-                try { app2 = login(new JSONObject().put("phone", phone).put("code", code)); }
-                catch (Exception e) { app2 = new JSONObject().put("ok", false).put("error", String.valueOf(e.getMessage())); }
-            }
+            });
+            java.util.concurrent.Future<JSONObject> fw = pool.submit(new java.util.concurrent.Callable<JSONObject>() {
+                public JSONObject call() throws Exception {
+                    try { return wylLogin(phone, code); }
+                    catch (Exception e) { return new JSONObject().put("ok", false).put("error", String.valueOf(e.getMessage())); }
+                }
+            });
+            try { app2 = fa.get(25, java.util.concurrent.TimeUnit.SECONDS); }
+            catch (Exception e) { app2 = new JSONObject().put("ok", false).put("error", "车况通道超时"); }
+            try { wyl = fw.get(25, java.util.concurrent.TimeUnit.SECONDS); }
+            catch (Exception e) { wyl = new JSONObject().put("ok", false).put("error", "钥匙通道超时"); }
+        } finally {
+            pool.shutdownNow();
         }
         boolean app2Ok = app2 != null && app2.optInt("code", -1) == 0;
         boolean wylOk = wyl != null && wyl.optBoolean("ok", false);
@@ -602,13 +631,13 @@ public class ApiBridge {
             .put("wylCode", wyl == null ? -1 : wyl.optInt("code", -1));
         if (!app2Ok && !wylOk) {
             out.put("msg", "验证码校验失败或已过期，请重新获取");
-        } else if (wylFirst && !wylOk) {
-            out.put("msg", "钥匙通道未登录，点火/钥匙不可用；车况控车已登录");
-        } else if (!wylFirst && !app2Ok) {
+        } else if (!wylOk) {
+            out.put("msg", "已登录：车况/控车可用，钥匙申请复用该登录态");
+        } else if (!app2Ok) {
             out.put("msg", "车况通道未登录；钥匙通道已登录");
         }
         if (app2 != null) out.put("cars", app2.opt("cars"));
-        Log.i(TAG, "loginAll prefer=" + (wylFirst ? "wyl" : "app2") + " => app2=" + app2Ok + " wyl=" + wylOk);
+        Log.i(TAG, "loginAll => app2=" + app2Ok + " wyl=" + wylOk);
         return out;
     }
 
@@ -622,6 +651,8 @@ public class ApiBridge {
                 .putString("token", d.optString("access_token", ""))
                 .putString("refresh", d.optString("refresh_token", ""))
                 .putString("phone", p.optString("phone", ""))
+                // 账号态登录一旦建立，就把过去遗留的开放平台凭证清空，车况/控车统一走这条通道
+                .putString("qr_token", "").putString("qr_secret", "")
                 .putLong("expiresAt", System.currentTimeMillis() + d.optLong("expires_in", 7200) * 1000);
             if (!d.optString("pinCode", "").isEmpty()) ed.putString("pinCode", d.optString("pinCode", ""));
             String uid = d.optString("userId", d.optString("user_id", ""));
@@ -835,6 +866,7 @@ public class ApiBridge {
                     JSONObject car = r.optJSONObject("carStatus");
                     if (r.optInt("code", -1) == 0 && car != null && car.length() > 0 && looksLikeCarState(car)) {
                         JSONObject out = new JSONObject()
+                            .put("ok", true)
                             .put("code", 0).put("msg", "").put("carStatus", car).put("src", "openapi");
                         String nick = firstNonEmpty(car, "carName", "nickName", "nickname");
                         if (!nick.isEmpty() && !nick.equals(sp.getString("carName", "")))
@@ -850,6 +882,16 @@ public class ApiBridge {
         }
         JSONObject out = status(p);
         out.put("src", "app2");
+        // 车况页以 ok 判定成败，账号态通道这里补齐，避免有数据仍被判失败
+        JSONObject car = out.optJSONObject("carStatus");
+        boolean good = car != null && car.length() > 0
+                && (out.opt("code") == null || out.optInt("code", -1) == 0);
+        out.put("ok", good);
+        if (!good) {
+            out.put("error", out.optString("msg", "").isEmpty() ? "云端未返回车况" : out.optString("msg"));
+        }
+        Log.i(TAG, "statusSmart app2 => code=" + out.opt("code") + " carLen=" + (car == null ? 0 : car.length())
+                + " ok=" + good);
         return out;
     }
 

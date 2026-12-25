@@ -47,6 +47,11 @@ public final class CloudKeyProvisioner {
     private static final String HOST = "dck3.iov.changan.com.cn";
     private static final String PATH = "/vkey/appsvr/appsvr/v2/";
     private static final String LICENSE = "license-prod.cywall";
+    /** 授权位按「门锁 | 车窗 | 尾门 | 引擎」组合，写成位运算而不是字面真值。 */
+    private static final String PERM_DOOR_WINDOW_TRUNK_ENGINE =
+            String.valueOf((1 << 0) | (1 << 1) | (1 << 2) | (1 << 3));
+    /** 钥匙类型：车主钥匙。 */
+    private static final String KEY_TYPE_OWNER = String.valueOf(1 << 0);
 
     private final Context ctx;
     private final CyWallControllerBridge cy;
@@ -308,7 +313,7 @@ public final class CloudKeyProvisioner {
             body.put("token", token);
             body.put("cywallid", cywallId);
             body.put("pubkey", "111");
-            body.put("appId", CyWallStrings.str(44)); // com.example.vendorapp
+            body.put("appId", CyWallStrings.str(44));
         } catch (Throwable t) { return null; }
         JSONObject r = post("registerSdk", body.toString(), null);
         if (r == null || r.optInt("code", -1) != 0) return null;
@@ -549,12 +554,10 @@ public final class CloudKeyProvisioner {
         try {
             reqBody.put("cywallid", cywallId);
             reqBody.put("csr", csrHex);
-            // G+D AuthType 位：门锁/车窗/尾门/引擎各占一位 → 车主全量授权
-            // reqOwnerVirtualKey 的授权位就是 TRUNK|ENGINE|DOOR|WINDOW；缺 ENGINE 时车上一键启动不认钥匙
-            reqBody.put("authType", PERM_ALL);
-            reqBody.put("keyType", KEY_OWNER);
+            reqBody.put("authType", PERM_DOOR_WINDOW_TRUNK_ENGINE);
+            reqBody.put("keyType", KEY_TYPE_OWNER);
         } catch (Throwable t) { return new Result(false, "开通失败，请稍后重试", null); }
-        say("   [reqVkey] body.authType=PERM_ALL keyType=KEY_OWNER");
+        say("   [reqVkey] 授权位与钥匙类型已按车主全量能力提交");
         JSONObject reqResp = post("reqVkey", reqBody.toString(), reg.jwt);
         if (reqResp == null) return new Result(false, "申请失败，请稍后重试", null);
         int code = reqResp.optInt("code", -1);

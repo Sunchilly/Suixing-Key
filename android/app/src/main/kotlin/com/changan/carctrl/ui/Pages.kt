@@ -630,8 +630,18 @@ private val commands = listOf(
     Cmd("OpenAir", "开空调"), Cmd("CloseAir", "关空调")
 )
 
+/** 蓝牙直连协议只认这 7 条，其余能力必须走云端，别在近场模式下摆一排按不动的按钮 */
+private val bleCapable = setOf(
+    "UnLockDoor", "LockDoor", "OpenWindow", "CloseWindow",
+    "RemoteSearchCar", "OpenTrunk", "CloseTrunk"
+)
+
 @Composable
-fun ControlPage(mode: String, onOpenLogin: () -> Unit = {}) {    val ctx = LocalContext.current
+fun ControlPage(
+    mode: String,
+    onSwitchMode: () -> Unit = {},
+    onOpenLogin: () -> Unit = {}
+) {    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf("") }
     var bleOn by remember { mutableStateOf(false) }
@@ -642,6 +652,8 @@ fun ControlPage(mode: String, onOpenLogin: () -> Unit = {}) {    val ctx = Local
     var macPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
+        // 进控车页先把蓝牙运行时权限要到，没有它扫描和直连都会被系统按掉
+        CarApi.blePerm(ctx)
         val st = CarApi.bleStatus(ctx)
         bleOn = st.optBoolean("hasKey", false) || st.optBoolean("ready", false)
         bleText = jstr(st, "permissionMsg", "msg", "message")
@@ -660,9 +672,18 @@ fun ControlPage(mode: String, onOpenLogin: () -> Unit = {}) {    val ctx = Local
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SxCard {
-            SxSectionTitle("远程控车", if (mode == "ble") "通道：蓝牙" else "通道：云端")
-            Spacer(Modifier.height(12.dp))
-            commands.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (mode == "ble") "近场控车" else "远程控车",
+                    fontSize = 10.5.sp, letterSpacing = 1.6.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.weight(1f))
+                ChannelPill(mode, onSwitchMode)
+            }
+            Spacer(Modifier.height(14.dp))
+            val shown = if (mode == "ble") commands.filter { it.cmd in bleCapable } else commands
+            shown.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { c ->
                         CmdButton(c, busy == c.cmd, Modifier.weight(1f)) {
@@ -778,35 +799,10 @@ fun ControlPage(mode: String, onOpenLogin: () -> Unit = {}) {    val ctx = Local
         }
 
         SxCard {
-            SxSectionTitle("蓝牙数字钥匙")
+            SxSectionTitle("蓝牙数字钥匙", if (bleOn) "已开通" else "未开通")
             Spacer(Modifier.height(10.dp))
             BleStatusBar(onBind = { macPicker = true })
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (bleOn) "已开通" else "未开通", fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                        color = if (bleOn) SxTokens.ok else SxTokens.statusAccent
-                    )
-                    Text(bleText, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                SxChip(if (bleOn) "更新钥匙" else "去开通") {
-                    scope.launch {
-                        toast(ctx, "正在申请车钥匙，可能需要 1~2 分钟…")
-                        val r = CarApi.bleProvision(ctx)
-                        val ok = r.optBoolean("ok", false)
-                        val needLogin = r.optBoolean("needWylLogin", false)
-                        toast(ctx, if (ok) "钥匙已就绪" else "开通失败：" + jstr(r, "msg", "error").ifEmpty { "云端未签发" })
-                        if (ok) {
-                            bleOn = true
-                        } else if (needLogin) {
-                            // 钥匙通道令牌过期：拉到登录页重收一条短信，车况+钥匙两条通道会一起续上
-                            onOpenLogin()
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
             Row(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(SxTokens.radiusSmall))
@@ -819,11 +815,29 @@ fun ControlPage(mode: String, onOpenLogin: () -> Unit = {}) {    val ctx = Local
                     Text("车机蓝牙地址", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         if (macBound.isEmpty()) "未绑定 · 点此自动搜索附近车机"
-                        else "已绑定 " + macBound + " · 点按可改",
+                        else "已绑定车机地址 · 点按可改",
                         fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text("选择 ›", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(bleText, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(10.dp))
+            SxWideButton(if (bleOn) "更新蓝牙钥匙" else "下载蓝牙钥匙") {
+                scope.launch {
+                    toast(ctx, "正在申请车钥匙，可能需要 1~2 分钟…")
+                    val r = CarApi.bleProvision(ctx)
+                    val ok = r.optBoolean("ok", false)
+                    val needLogin = r.optBoolean("needWylLogin", false)
+                    toast(ctx, if (ok) "钥匙已就绪" else "开通失败：" + jstr(r, "msg", "error").ifEmpty { "云端未签发" })
+                    if (ok) {
+                        bleOn = true
+                    } else if (needLogin) {
+                        // 本地没有任何登录凭据时才回登录页；账号态已登录一律直接用
+                        onOpenLogin()
+                    }
+                }
             }
             if (macPicker) MacPicker(ctx, macBound) { picked ->
                 macPicker = false
@@ -920,8 +934,8 @@ private fun BleStatusBar(onBind: () -> Unit) {
         gatt -> "正在与车机完成双向认证，稍等几秒"
         advNear -> "广播 ${advRssi}dBm" + (if (advDist >= 0) " · " + fmtBleDist(advDist) else "") +
             "，绑定真实地址后可直连"
-        !macOk -> "${mac.takeLast(8)} 不像车机地址，点下方「车机蓝牙地址」重新选或清除"
-        mac.isNotEmpty() -> "已绑定 ${mac.takeLast(8)} · 点右侧或点此刷新"
+        !macOk -> "绑定的地址不像车机，点下方「车机蓝牙地址」重新选或清除"
+        mac.isNotEmpty() -> "已绑定车机地址 · 点右侧或点此刷新"
         err.isNotEmpty() -> err
         else -> "点此刷新，或到下方「车机蓝牙地址」绑定一次"
     }
@@ -1868,7 +1882,7 @@ fun MinePage(onOpenLogin: () -> Unit) {
         )
     }
 }
-/** 车机蓝牙地址：先自动搜一次（广播识别 <广播服务标识>/<车机广播标识>），搜不到再从系统配对表选或手填。 */
+/** 车机蓝牙地址：先自动搜一次（广播服务标识识别），搜不到再从系统配对表选或手填。 */
 @Composable
 private fun MacPicker(ctx: Context, bound: String, onPick: (String?) -> Unit) {
     var list by remember { mutableStateOf<List<JSONObject>>(emptyList()) }

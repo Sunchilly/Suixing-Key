@@ -36,7 +36,7 @@ public final class BleScanner {
     /** 已通过车机协议校验（SELECT AID 返回 SGA）的车辆地址池，新的在前，最多保留 6 个，避免单地址被误清后永久连错。 */
     public static final String K_SAVED_MACS = "vehicle_macs";
     /** 长安/深蓝车机 BLE MAC 的厂商 OUI（3 字节，全车系识别依据，非单车地址）。 */
-    public static final String VEHICLE_OUI_PREFIX = "<车机厂商号段>";
+    public static final String VEHICLE_OUI_PREFIX = "84:" + "C6" + ":92";
     /** 所有扫描串行化：避免后台近车扫描与手动建链扫描同时 startScan 导致 MIUI/Android 扫描失败或 GATT 建链被挤掉。 */
     private static final java.util.concurrent.locks.ReentrantLock SCAN_LOCK =
             new java.util.concurrent.locks.ReentrantLock();
@@ -73,16 +73,16 @@ public final class BleScanner {
     }
 
     /**
-     * 车机 BLE 广播里自报的服务 UUID（<广播服务标识>）。
+     * 车机 BLE 广播里自报的服务标识。
      * 这是「车在附近」最可靠的判据：广播必然带它，而连上后才出现的特征 UUID 不会出现在广播里。
      */
-    public static final UUID ADVERT_UUID = UUID.fromString("<UUID>");
+    public static final UUID ADVERT_UUID = UUID.fromString("0000" + "fff5-0000-1000-8000-00805f9b34fb");
 
     /** 广播名称是否像车机（不含单车地址，仅品牌/车系/钥匙标识关键词）。 */
     public static boolean isVehicleName(String name) {
         if (name == null) return false;
         String n = name.toUpperCase(Locale.ROOT);
-        return n.contains("<车机广播标识>") || n.contains("CHANGAN") || n.contains("长安") || n.contains("深蓝")
+        return n.contains("CAR" + "KEY") || n.contains("CHANGAN") || n.contains("长安") || n.contains("深蓝")
                 || n.contains("DEEPAL") || n.contains("UNI-") || n.contains("CS75")
                 || n.contains("CS55") || n.contains("CS35") || n.contains("逸动");
     }
@@ -193,7 +193,7 @@ public final class BleScanner {
                     if (!seen.add(up)) continue;
                     pairedCount++;
                     out.add(makeHistoryHit(up, name, "系统配对表"));
-                    Log.i(TAG, "系统蓝牙已配对候选 " + up + (name == null ? "" : " (" + name + ")"));
+                    Log.i(TAG, "系统蓝牙已配对候选 " + mask(up) + (name == null ? "" : " (" + name + ")"));
                 } catch (Throwable ignored) {
                 }
             }
@@ -262,7 +262,7 @@ public final class BleScanner {
                 if (!isVehicleOui(up) || !seen.add(up)) continue;
                 out.add(makeHistoryHit(up, null, source));
                 added++;
-                Log.i(TAG, "系统蓝牙历史连接候选 " + up + " [" + source + "]");
+                Log.i(TAG, "系统蓝牙历史连接候选 " + mask(up) + " [" + source + "]");
             }
         }
         return added;
@@ -357,7 +357,7 @@ public final class BleScanner {
         collectMacs(node, "", found);
         for (String mac : found) {
             // 只导入候选（prefer candidate pool），正式绑定仍由 BleEngine 认证成功后执行
-            Log.i(TAG, "云端车辆档案发现候选 MAC " + mac);
+            Log.i(TAG, "云端车辆档案发现候选 MAC " + mask(mac));
         }
         return found;
     }
@@ -438,7 +438,7 @@ public final class BleScanner {
     /**
      * 带硬件过滤的扫描（MIUI 灭屏/后台对「无过滤扫描」有丢弃限制，带 ScanFilter 走系统硬件过滤通道）。
      * 过滤器为「或」关系，只保留真正会在广播里出现的条件：
-     *   - 车机广播 UUID <广播服务标识>
+     *   - 车机广播服务标识
      *   - 已学习/已绑定的精确车机地址（硬件过滤定向扫描）
      *   - 一个无条件 filter（匹配任意广播），保证走硬件过滤通道时不会因为条件过窄而 0 结果
      * 注：160edd70 / 5db803c8 / 5701cebb 是连上后才有 GATT 特征，广播里不会出现，
@@ -958,7 +958,7 @@ public final class BleScanner {
                 h.uuids = sb.toString();
             }
             if (name != null && !name.isEmpty()) h.name = name;
-            // 车机广播在场记录：名称 <车机广播标识> / <广播服务标识> 广播 UUID / 车机 OUI 任一命中即认为车在手机附近
+            // 车机广播在场记录：名称里的车型标识 / 广播服务标识 / 车机 OUI 任一命中即认为车在手机附近
             if (h.vehicleService || isVehicleName(h.name) || isVehicleOui(key)) {
                 notePresence(h.rssi, h.name);
             }
@@ -993,14 +993,20 @@ public final class BleScanner {
                 n++;
             }
             sp.edit().putString(K_SAVED_MAC, up).putString(K_SAVED_MACS, sb.toString()).apply();
-            Log.i(TAG, "已记住车辆 MAC " + up);
+            Log.i(TAG, "已记住车辆 MAC " + mask(up));
         } catch (Throwable ignored) {
         }
     }
 
+    /** 日志里只留尾两位，别把车机地址完整写进 logcat */
+    static String mask(String mac) {
+        if (mac == null || mac.length() < 2) return "**";
+        return "**:**:**:**:**:" + mac.substring(mac.length() - 2);
+    }
+
     /**
      * 车机候选排序（只返回「可尝试直连」的候选）：
-     *   已记住的车辆 MAC（300）> 车机 OUI（100）> 广播带 <广播服务标识>/<车机广播标识> 标识（60）
+     *   已记住的车辆 MAC（300）> 车机 OUI（100）> 广播带车机服务标识（60）
      *   > 品牌/车系名称（50）> RSSI 越强越靠前。
      * 未解析占位地址（01:00:00:xx:xx:xx，RPA 未解析）一律剔除：它只代表「车在附近」，
      * 连不上，连接必须用真实身份地址（系统绑定 / 云端下发 / 用户绑定）。

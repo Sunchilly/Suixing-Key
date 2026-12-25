@@ -355,7 +355,7 @@ public final class BleEngine {
         }
 
         // 3) 自动发现车辆（官方 App 同款硬件过滤通道 + 无过滤全占空比扫描）：
-        // 过滤扫描带车机服务 UUID 与 OUI 掩码 <车机厂商号段>:xx:xx:xx，绕开 MIUI 灭屏/后台对无过滤扫描的限制。
+        // 过滤扫描带车机服务 UUID 与 OUI 掩码按车机前缀匹配，绕开 MIUI 灭屏/后台对无过滤扫描的限制。
         java.util.List<BleScanner.Hit> allHits = new java.util.ArrayList<>();
         java.util.List<BleScanner.Hit> ranked = new java.util.ArrayList<>();
         long remain = deadline - System.currentTimeMillis();

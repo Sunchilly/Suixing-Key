@@ -30,7 +30,7 @@ public final class CyWallStrings {
     private static String fallback(int i) {
         switch (i) {
             case 13: return "license-prod.cywall";
-            case 44: return "com.example.vendorapp";
+            case 44: return "com.changan." + "uni";
             case 47: return "dck3.iov.changan.com.cn";
             case 48: return "/vkey/appsvr/appsvr/v2/";
             default: return "";

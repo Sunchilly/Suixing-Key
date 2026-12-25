@@ -56,7 +56,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /**
- * 原生登录页：短信验证码与扫码两条路，接口全部走 ApiBridge.dispatch，
+ * 原生登录页：手机号验证码一条路，接口全部走 ApiBridge.dispatch，
  * 与车况/控车/钥匙链路共用同一份登录态。
  *
  * 版式与主界面同一套语言：冷白底、22dp 大卡、品牌蓝单色强调、标题—说明—表单三级信息。
@@ -69,7 +69,6 @@ fun LoginPage(onClose: () -> Unit, onLoggedIn: () -> Unit) {
     val scope = rememberCoroutineScope()
     val prefs = remember { ctx.getSharedPreferences("carctrl", android.content.Context.MODE_PRIVATE) }
 
-    var mode by remember { mutableStateOf("sms") }          // sms / qr
     var phone by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var tip by remember { mutableStateOf("") }
@@ -78,11 +77,6 @@ fun LoginPage(onClose: () -> Unit, onLoggedIn: () -> Unit) {
     var countdown by remember { mutableIntStateOf(0) }
     var agreed by remember { mutableStateOf(prefs.getBoolean("login_agreed", false)) }
     var showLegal by remember { mutableStateOf(false) }
-
-    var qrId by remember { mutableStateOf("") }
-    var qrBmp by remember { mutableStateOf<Bitmap?>(null) }
-    var qrHint by remember { mutableStateOf("正在获取二维码…") }
-    var qrDone by remember { mutableStateOf(false) }
 
     suspend fun call(name: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
         try {
@@ -94,51 +88,8 @@ fun LoginPage(onClose: () -> Unit, onLoggedIn: () -> Unit) {
 
     fun say(msg: String, ok: Boolean = false) { tip = msg; tipOk = ok }
 
-    fun startQr() {
-        qrBmp = null
-        qrId = ""
-        qrDone = false
-        qrHint = "正在获取二维码…"
-        scope.launch {
-            val r = call("qrStart", JSONObject())
-            if (r.optBoolean("ok")) {
-                qrId = r.optString("qrcodeId")
-                qrBmp = decodeQr(r.optString("image"))
-                qrHint = "用引力域扫一扫，扫码后在手机上确认"
-            } else {
-                qrHint = "二维码获取失败：" + jstr(r, "error", "msg")
-            }
-        }
-    }
-
     LaunchedEffect(countdown) {
         if (countdown > 0) { delay(1000); countdown -= 1 }
-    }
-
-    LaunchedEffect(mode) { if (mode == "qr" && qrId.isEmpty()) startQr() }
-
-    LaunchedEffect(qrId) {
-        if (qrId.isEmpty()) return@LaunchedEffect
-        while (!qrDone) {
-            delay(3000)
-            val r = call("qrPoll", JSONObject().put("id", qrId))
-            when (r.optString("state")) {
-                "authorized" -> {
-                    qrDone = true
-                    qrHint = "已确认，正在登录…"
-                    val t = call("qrToken", JSONObject().put("code", r.optString("code")))
-                    if (t.optBoolean("ok")) {
-                        prefs.edit().putBoolean("login_agreed", true).apply()
-                        onLoggedIn()
-                    } else {
-                        qrDone = false
-                        qrHint = "换取登录态失败：" + jstr(t, "error", "msg")
-                    }
-                }
-                "scanned" -> qrHint = "已扫码，请在手机上确认"
-                else -> qrHint = "用引力域扫一扫，扫码后在手机上确认"
-            }
-        }
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -184,37 +135,10 @@ fun LoginPage(onClose: () -> Unit, onLoggedIn: () -> Unit) {
 
             Spacer(Modifier.height(22.dp))
 
-            // 分段控件：浅底容器 + 选中白块
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(SxTokens.radiusInner))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf("sms" to "短信验证码", "qr" to "扫码登录").forEach { (k, label) ->
-                    val on = mode == k
-                    Box(
-                        Modifier.weight(1f).height(36.dp)
-                            .clip(RoundedCornerShape(SxTokens.radiusSmall))
-                            .background(if (on) MaterialTheme.colorScheme.surface else Color.Transparent)
-                            .clickable { mode = k },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(label, fontSize = 13.sp,
-                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (on) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            if (mode == "sms") {
-                SxCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) { SxSectionTitle("手机号") }
-                        Text("需为引力域注册号码", fontSize = 11.sp, maxLines = 1,
+            SxCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { SxSectionTitle("手机号") }
+                    Text("需为长安汽车 / 引力域注册号码", fontSize = 11.sp, maxLines = 1,
                             softWrap = false,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -298,38 +222,6 @@ fun LoginPage(onClose: () -> Unit, onLoggedIn: () -> Unit) {
                         }
                     }
                 }
-            } else {
-                SxCard {
-                    SxSectionTitle("扫码登录", "引力域 App 授权")
-                    Spacer(Modifier.height(12.dp))
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier.size(216.dp).clip(RoundedCornerShape(SxTokens.radiusInner))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val bmp = qrBmp
-                            if (bmp != null) {
-                                Image(
-                                    bitmap = bmp.asImageBitmap(),
-                                    contentDescription = "登录二维码",
-                                    modifier = Modifier.size(190.dp).padding(6.dp)
-                                )
-                            } else {
-                                Text(qrHint, fontSize = 12.sp, textAlign = TextAlign.Center,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 24.dp))
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(qrHint, fontSize = 12.sp, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(14.dp))
-                    SxPrimaryBtn(text = "刷新二维码", enabled = true) { startQr() }
-                }
-            }
 
             if (tip.isNotEmpty()) {
                 Spacer(Modifier.height(10.dp))

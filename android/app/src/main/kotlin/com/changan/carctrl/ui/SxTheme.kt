@@ -168,6 +168,27 @@ fun SxChip(text: String, selected: Boolean = false, modifier: Modifier = Modifie
     }
 }
 
+/** 整行按钮：卡片底部的主操作（下载钥匙、开通这类），避免和状态文案挤在一行 */
+@Composable
+fun SxWideButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(SxTokens.radiusSmall))
+            .background(
+                MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 0.12f else 0.05f)
+            )
+            .clickable(enabled = enabled) { onClick() }
+            .padding(vertical = 13.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            color = if (enabled) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
 fun toast(ctx: Context, msg: String) {
     Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
 }

@@ -51,7 +51,7 @@ object CarData {
         val root = CarApi.status(ctx)
         if (!root.optBoolean("ok", false)) {
             val msg = root.optString("error", "").ifEmpty {
-                if (root.optBoolean("authExpired", false)) "登录已过期，请先在「我的」扫码登录" else "车况获取失败"
+                if (root.optBoolean("authExpired", false)) "登录已过期，请先在「我的」重新登录" else "车况获取失败"
             }
             return CarSnapshot(error = msg)
         }

@@ -19,7 +19,7 @@ object CarApi {
             }
         }
 
-    suspend fun status(ctx: Context): JSONObject = call(ctx, "oaStatus")
+    suspend fun status(ctx: Context): JSONObject = call(ctx, "statusSmart")
 
     /** 控车指令：与 web 版一致，pin 随指令一起带上（没设过就传空串，由云端决定是否要求） */
     suspend fun control(ctx: Context, cmd: String, params: JSONObject? = null): JSONObject {
@@ -67,6 +67,9 @@ object CarApi {
         call(ctx, "bleExec", JSONObject().put("cmd", cmd))
 
     suspend fun bleStatus(ctx: Context): JSONObject = call(ctx, "bleStatus")
+
+    /** 缺蓝牙权限时直接拉起系统授权弹窗（扫描/连接是运行时权限，必须用户点同意）。 */
+    suspend fun blePerm(ctx: Context): JSONObject = call(ctx, "blePerm")
 
     suspend fun bleProvision(ctx: Context): JSONObject = call(ctx, "bleEnsureKey", JSONObject().put("force", true))
 
