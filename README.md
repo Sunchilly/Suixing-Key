@@ -1,6 +1,8 @@
 # 随行 · 长安 UNI-V 数字钥匙
 
-![version](https://img.shields.io/badge/version-5.2.10-0A84FF)
+> **状态：无限期暂停更新。** v5.2.12 为功能收尾版本，仓库保留可读、可自建，不接 PR，不承诺回复 Issue。
+
+![version](https://img.shields.io/badge/version-5.2.12-0A84FF)
 ![platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84)
 ![license](https://img.shields.io/badge/license-MIT-77818F)
 
@@ -8,7 +10,7 @@
 
 | 项 | 值 |
 |---|---|
-| 当前版本 | **v5.2.10**（versionCode 158） |
+| 当前版本 | **v5.2.12**（versionCode 165） |
 | 应用显示名 | 随行 |
 | 包名 | `com.changan.carctrl`（长期不变 —— 覆盖安装才不丢登录态与本机数字钥匙） |
 | 界面 | Kotlin + Jetpack Compose（无 WebView、无 H5 承载） |
