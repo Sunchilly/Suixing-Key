@@ -132,8 +132,8 @@ public final class BleGattClient {
         return lastCode;
     }
 
-    /** 默认建链超时（20 秒）。 */
-    public static final long DEFAULT_CONNECT_TIMEOUT_MS = 20000L;
+    /** 默认建链超时，数值与层级见 {@link BleTimeouts#GATT_CONNECT_MS}。 */
+    public static final long DEFAULT_CONNECT_TIMEOUT_MS = BleTimeouts.GATT_CONNECT_MS;
 
     public boolean connect() {
         return connect(DEFAULT_CONNECT_TIMEOUT_MS);

@@ -22,22 +22,21 @@ import java.util.Arrays;
  */
 public final class BleEngine {
     private static final String TAG = "BleEngine";
-    private static final long SESSION_TTL_MS = 5 * 60 * 1000L;
+    private static final long SESSION_TTL_MS = BleTimeouts.SESSION_TTL_MS;
     /** 单次控车总超时：超过立即中止并提示（超时阻断），避免界面长时间无反馈。 */
-    public static final long COMMAND_TIMEOUT_MS = 25000L;
+    public static final long COMMAND_TIMEOUT_MS = BleTimeouts.COMMAND_MS;
     /** 单次建链超时上限（含已记住地址直连 / 扫描 / 系统候选 / 认证）。 */
-    public static final long CONNECT_TIMEOUT_MS = 36000L;
+    public static final long CONNECT_TIMEOUT_MS = BleTimeouts.LINK_MS;
     /**
-     * 建链预算分三层，这里统一命名，避免散落魔数：
-     * 外层总预算 = {@link #CONNECT_TIMEOUT_MS}；单次尝试预算 = 首次/重试两支；底层 GATT 回调等待 = {@link BleGattClient#DEFAULT_CONNECT_TIMEOUT_MS}。
+     * 建链预算的层级与数值统一定义在 {@link BleTimeouts}，这里只做别名，保留原有字段名供外部引用。
      * 车机深度休眠时一次尝试等 6s 未回连即放弃，交给下一轮退避，比死等总预算更快给出可用反馈。
      */
-    private static final long CONNECT_FIRST_ATTEMPT_MS = 6000L;
-    private static final long CONNECT_RETRY_ATTEMPT_MS = 4000L;
+    private static final long CONNECT_FIRST_ATTEMPT_MS = BleTimeouts.ATTEMPT_FIRST_MS;
+    private static final long CONNECT_RETRY_ATTEMPT_MS = BleTimeouts.ATTEMPT_RETRY_MS;
     /** 建链失败后定向唤醒的等待窗口。 */
-    private static final long CONNECT_WAKE_WINDOW_MS = 8000L;
+    private static final long CONNECT_WAKE_WINDOW_MS = BleTimeouts.WAKE_WINDOW_MS;
     /** 失败重试间隔。 */
-    private static final long RETRY_DELAY_MS = 1500L;
+    private static final long RETRY_DELAY_MS = BleTimeouts.RETRY_DELAY_MS;
     /** 引擎日志缓冲上限（字符），防止后台长效连接长期运行时无限增长。 */
     private static final int LOG_MAX_CHARS = 64 * 1024;
     /** 官方 SDK 心跳间隔（秒）：认证后按此节奏发 0x0E/0x01 心跳，避免 MCU 侧会话被判空闲。 */
