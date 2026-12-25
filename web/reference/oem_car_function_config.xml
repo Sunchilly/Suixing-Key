@@ -1,0 +1,405 @@
+<?xml version='1.0' encoding='utf-8'?>
+<appconfig >
+    <page pageCode="home/newIndex" description="首页功能配置">
+        <item functionCode="newMaintain" description="s311新维保界面" />
+        <item functionCode="Resources3D" description="3D车模" />
+        <item functionCode=".normaltext" description="预计可行驶里程版块" />
+        <item functionCode=".s301text" description="剩余油量版块" />
+        <item functionCode="#mapTitle" description="车辆位置" />
+        <item functionCode=".canDriving" description="剩余油量版块内部-行驶里程(可选:默认关闭)" />
+        <item functionCode="#evMiles" description="ev里程" />
+        <item functionCode="#chargeState" description="充电状态显示" />
+        <item functionCode="#bookHeat" description="预约加热电池" />
+        <item functionCode="#bookCharge" description="预约充电功能" />
+    </page>
+
+    <page pageCode="newMaintainHistory" description="预约维保">
+        <item functionCode="#maintainBook" description="新版维保预约入口" />
+    </page>
+
+    <page pageCode="messageClassify" description="消息订阅">
+        <item functionCode="#messageBook" description="消息订阅入口" />
+    </page>
+
+    <page pageCode="drivingFoot" description="行车轨迹页面">
+        <item functionCode="#driveBehavior" description="驾驶行为入口" />
+    </page>
+
+    <page pageCode="cartestContent" description="车辆诊断页面">
+        <item functionCode="#forecast" description="智慧胎压显示（s202开放）" />
+    </page>
+
+    <page pageCode="SetUp" description="设置">
+        <item functionCode="#FaceId" description="FaceId" />
+    </page>
+
+    <page pageCode="openNative" description="首页定位功能配置">
+        <item functionCode="opendvr" description="DVR停车拍照" />
+        <item functionCode="isFindCar" description="车辆追踪" />
+        <item functionCode="isFence" description="电子围栏" />
+    </page>
+
+    <page pageCode="toolkit/newService" description="其他服务">
+        <item functionCode="#cloudPhoto" description="云端相册" />
+        <item functionCode="s311clearMeaageBox" description="WIFI设置(THU下发指令切换)(不是入口)" />
+        <item functionCode="#GameCompeteInSpeed" description="长安竞速" />
+        <item functionCode="#Panorama" description="360全景" />
+        <item functionCode="#FlowCollection" description="全民流量计划" />
+        <item functionCode="#opercarset" description="车辆预设置" />
+        <item functionCode="#operIllegalSearch" description="违章查询" />
+        <item functionCode="#openZS2" description="inCall实验室" />
+        <item functionCode="#openBY" description="商城服务" />
+        <item functionCode="#Handbook" description="电子说明书" />
+        <item functionCode="#communication" description="近程通信" />
+        <item functionCode="#openWF" description="Wifi设置" />
+        <item functionCode="#openTT" description="组队出行" />
+        <item functionCode="#openFW" description="周边服务" />
+        <item functionCode="#operManual" description="行车说明书" />
+        <item functionCode="#openPJ" description="发送到车" />
+        <item functionCode="#carManual" description="驾驶指南" />
+        <item functionCode="#voiceReprint" description="声音对齐" />
+        <item functionCode="#securityGuard" description="安全守护" />
+        <item functionCode="#imageClone" description="形象克隆入口" />
+        <item functionCode="#NoopenFW" description="隐藏周边服务" />
+    </page>
+
+    <page pageCode="panorama" description="360全景">
+        <item functionCode=".header-ImageAndVideo" description="360视频功能(无此功能就不勾选)" />
+    </page>
+
+    <page pageCode="blueKeyControl" description="蓝牙钥匙-具体控制功能项">
+        <item functionCode="#openTrunk" description="开启后备箱" />
+        <item functionCode="#searchCar" description="寻车" />
+        <item functionCode="#downWindow" description="降窗" />
+        <item functionCode="#raiseWindow" description="升窗" />
+        <item functionCode="#lockCar" description="闭锁" />
+        <item functionCode="#unlockCar" description="开锁" />
+        <item functionCode="#openTail" description="开尾翼" />
+        <item functionCode="#closeTail" description="关尾翼" />
+    </page>
+
+    <page pageCode="blueTeethKeyManage" description="首页功能配置">
+        <item functionCode=".myKeyConfig" description="我的钥匙" />
+    </page>
+
+    <page pageCode="blueTeethKeySet" description="蓝牙钥匙设置页车型功能配置">
+        <item functionCode="#autoUnlock" description="自动解闭锁" />
+    </page>
+
+    <page pageCode="carControl" description="车控界面(新)">
+        <item functionCode=".blueToothKey" description="我的钥匙" />
+        <item functionCode="#blueToothKey" description="蓝牙钥匙" />
+        <item functionCode="#castingItem" description="智能泊车" />
+    </page>
+
+    <page pageCode="remoteBaseControl" description="新版控制(新)">
+        <item functionCode="#carOpenSky" description="天窗(打开按钮)" />
+    </page>
+
+    <page pageCode="control/remoteBaseControl" description="新车型通用控制内容配置">
+        <item functionCode="gears" description="座椅加热档位(默认2挡,勾选3挡)" />
+        <item functionCode="#noSubSeatHeat" description="不支持副驾驶座椅加热"/>
+        <item functionCode="#noSubSeatVentilate" description="不支持副驾驶座椅通风"/>
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#StateBattery" description="车况状态(钥匙电量)" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#purificationBtn" description="空调(带空气净化器)" />
+        <item functionCode="#airGradeBtn" description="空调(冷/热档位)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+        <item functionCode="#seatBtn" description="座椅加热(开启/关闭)" />
+        <item functionCode="#WindowSeamsBtn" description="车窗留缝(开启/关闭)" />
+        <item functionCode="#SkylightWarpingBtn" description="天窗起翘(开启/关闭)" />
+        <item functionCode="#doorBtnPay" description="付费车锁(开启/关闭)" />
+        <item functionCode="#airBtnPay" description="付费空调温度(开启/关闭)" />
+        <item functionCode="#purificationBtnPay" description="付费空调空气净化器(开启/关闭)" />
+        <item functionCode="#uvgiPay" description="付费紫外线杀菌(开启/关闭)" />
+        <item functionCode="#airGradeBtnPay" description="付费空调等级(开启/关闭)" />
+        <item functionCode="#lightBtnPay" description="付费寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#lightBtnS3014GPay" description="付费寻车(闪灯/闪灯鸣笛)(4G)" />
+        <item functionCode="#trunkBtnPay" description="付费后备箱(开启/关闭)" />
+        <item functionCode="#windowBtnPay" description="付费车窗(开启/关闭)" />
+        <item functionCode="#dormerBtnPay" description="付费天窗(开启/关闭)" />
+        <item functionCode="#seatBtnPay" description="付费座椅加热(加热/关闭)" />
+        <item functionCode="#WindowSeamsBtnPay" description="付费车窗留缝(留缝/关闭)" />
+        <item functionCode="#SkylightWarpingBtnPay" description="付费天窗起翘(起翘/关闭)" />
+        <item functionCode="#engineBtn" description="发动机(开启/关闭)" />
+        <item functionCode="#bookAirBtn" description="预约空调" />
+        <item functionCode="#chargeLock" description="phev充电枪锁" />
+        <item functionCode="#StateAcgun" description="车况状态（交流充电枪状态）" />
+        <item functionCode="#StateDcgun" description="车况状态（直流充电枪状态）" />
+        <item functionCode="#StateChargeBattery" description="车况状态（电池充电状态）" />
+        <item functionCode="#StateCover" description="车况状态（盖板状态）" />
+    </page>
+
+    <page pageCode="control/remoteControl1-v301s" description="V301控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-18" description="S301-18控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+    </page>
+
+    <page pageCode="control/remoteControl22" description="S3014G(2G转4G控制)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtnS3014G" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-s401MCA1" description="S401-MCA1控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-s311" description="S311控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="gears" description="座椅加热档位(默认2挡,勾选3挡)" />
+        <item functionCode="#purificationBtn" description="空气净化器(开启/关闭)" />
+        <item functionCode="#SkylightWarpingBtn" description="天窗起翘(开启/关闭)" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+        <item functionCode="#seatBtn" description="座椅加热(开启/关闭)" />
+        <item functionCode="#seatControlS401" description="座椅加热" />
+        <item functionCode="#WindowSeamsBtn" description="车窗留缝(开启/关闭)" />
+        <item functionCode="#WindowSeamsControlS401" description="车窗留缝" />
+        <item functionCode="#SkylightWarpingBtn" description="天空起翘" />
+        <item functionCode="#SkylightWarpingControlS401" description="天空起翘" />
+    </page>
+
+    <page pageCode="control/remoteControl1-s302" description="S302控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+    </page>
+
+    <page pageCode="control/remoteControl1" description="S301控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-s111-thu" description="S111-THU车况(配置)">
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-s111" description="S111控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-cs55" description="CS55控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-c301" description="C301控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-c212" description="C212车况(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-c211" description="C211车况(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-s30118-thu" description="S301-18-THU车况(配置)">
+        <item functionCode="#statusBtn" description="车况" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+    </page>
+
+    <page pageCode="control/remoteControl1-s401" description="S401控制(配置)">
+        <item functionCode="#uvgi" description="紫外线杀菌" />
+        <item functionCode="#statusBtn" description="车况按钮" />
+        <item functionCode="#statusControlS401" description="车况板块" />
+        <item functionCode="#Statelight" description="车况状态(车灯)" />
+        <item functionCode="#Statehood" description="车况状态(引擎盖)" />
+        <item functionCode="#StateFrontDoor" description="车况状态(车门)" />
+        <item functionCode="#StateWindow" description="车况状态(车窗)" />
+        <item functionCode="#Statedormer" description="车况状态(天窗)" />
+        <item functionCode="#Statetrunk" description="车况状态(后备箱)" />
+        <item functionCode="#Statelock" description="车况状态(主驾车锁)" />
+        <item functionCode="#doorBtn" description="车锁(开启/关闭)" />
+        <item functionCode="#doorControlS401" description="车锁板块" />
+        <item functionCode="#airBtn" description="空调(开启/关闭)" />
+        <item functionCode="#airControlS401" description="空调板块" />
+        <item functionCode="#lightBtn" description="寻车(闪灯/闪灯鸣笛)" />
+        <item functionCode="#LightControlS401" description="寻车板块" />
+        <item functionCode="#trunkBtn" description="后备箱(开启/关闭)" />
+        <item functionCode="#trunkControlS401" description="后备箱板块" />
+        <item functionCode="#dormerBtn" description="天窗(开启/关闭)" />
+        <item functionCode="#dormerControlS401" description="天窗板块" />
+        <item functionCode="#windowBtn" description="车窗(开启/关闭)" />
+        <item functionCode="#windowControlS401" description="车窗板块" />
+    </page>
+</appconfig>
