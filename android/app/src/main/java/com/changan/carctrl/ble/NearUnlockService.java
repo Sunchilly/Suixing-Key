@@ -526,6 +526,12 @@ public final class NearUnlockService extends Service {
             if (engine.isLinked()) {
                 int r = engine.pingLink(1200);
                 keep = r != Integer.MIN_VALUE && r >= WIFI_KEEP_LINK_RSSI;
+                if (keep) {
+                    // 车就在身边（车库/车位）：这条省电分支也必须刷新在场时间戳与链路信号，
+                    // 否则离车兜底会拿不到「人还在车边」的证据，把车里坐着的人误判成已离车。
+                    lastLinkRssi = r;
+                    if (r >= LINK_WEAK_RSSI) noteSeen(now);
+                }
                 if (!keep) engine.release();
             }
             if (!keep) {
