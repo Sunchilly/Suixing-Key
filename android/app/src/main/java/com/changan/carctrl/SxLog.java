@@ -122,7 +122,7 @@ public final class SxLog {
         }
     }
 
-    /** 蓝牙地址脱敏：AC:12:34:56:78:9F → AC:12:34:**:**:9F */
+    /** 蓝牙地址脱敏：保留前三段与末段，中间两段打码 */
     public static String mac(String addr) {
         if (addr == null) return "";
         String s = addr.trim();

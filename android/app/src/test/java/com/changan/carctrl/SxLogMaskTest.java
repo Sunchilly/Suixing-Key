@@ -15,8 +15,8 @@ public class SxLogMaskTest {
     @Test
     public void macKeepsOnlyOuiAndTail() {
         SxLog.setVerbose(false);
-        String out = SxLog.mac("AC:12:34:56:78:9F");
-        assertEquals("AC:12:34:**:**:9F", out);
+        String out = SxLog.mac("11:22:33:44:55:66");
+        assertEquals("11:22:33:**:**:66", out);
         // 中间三段一个都不能漏出来
         assertFalse(out.contains("56"));
         assertFalse(out.contains("78"));
@@ -33,7 +33,7 @@ public class SxLogMaskTest {
     @Test
     public void macReturnsRawOnlyInVerbose() {
         SxLog.setVerbose(true);
-        assertEquals("AC:12:34:56:78:9F", SxLog.mac("AC:12:34:56:78:9F"));
+        assertEquals("11:22:33:44:55:66", SxLog.mac("11:22:33:44:55:66"));
         SxLog.setVerbose(false);
     }
 
