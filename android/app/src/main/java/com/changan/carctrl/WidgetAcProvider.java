@@ -82,7 +82,7 @@ public class WidgetAcProvider extends AppWidgetProvider {
                     WidgetLogic.pi(ctx, WidgetAcProvider.class, widgetId, 9, WidgetLogic.ACTION_REFRESH, null));
             mgr.updateAppWidget(widgetId, v);
         } catch (Exception e) {
-            android.util.Log.e("CarWidget", "render ac failed", e);
+            SxLog.e("CarWidget", "render ac failed", e);
         }
     }
 }

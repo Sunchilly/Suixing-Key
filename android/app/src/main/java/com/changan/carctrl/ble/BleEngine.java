@@ -220,7 +220,7 @@ public final class BleEngine {
                 log.delete(0, log.length() - LOG_MAX_CHARS);
             }
         }
-        Log.i(TAG, s);
+        SxLog.i(TAG, s);
         if (sink != null) {
             try {
                 sink.onLog(s);

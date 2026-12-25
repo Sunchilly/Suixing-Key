@@ -1,5 +1,7 @@
 package com.changan.carctrl.ui.feature.photo
 
+import com.changan.carctrl.SxLog
+
 import com.changan.carctrl.ui.*
 import com.changan.carctrl.ui.feature.status.*
 import com.changan.carctrl.ui.feature.control.*
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +48,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /** 缩略图候选：媒体 CDN 的签名 URL 一旦改了 query 就可能 403，
@@ -89,15 +89,15 @@ internal fun NetImage(urls: List<String>, modifier: Modifier) {
                     c.instanceFollowRedirects = true
                     val code = c.responseCode
                     if (code !in 200..299) {
-                        android.util.Log.w("sxphoto", "HTTP $code ← $u")
+                        SxLog.w("sxphoto", "HTTP $code ← $u")
                         null
                     } else c.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
                 } catch (e: Exception) {
-                    android.util.Log.w("sxphoto", "FAIL ${e.javaClass.simpleName}: ${e.message} ← $u")
+                    SxLog.w("sxphoto", "FAIL ${e.javaClass.simpleName}: ${e.message} ← $u")
                     null
                 }
                 if (hit != null) {
-                    android.util.Log.i("sxphoto", "OK ← $u")
+                    SxLog.i("sxphoto", "OK ← $u")
                     break
                 }
             }
@@ -146,7 +146,7 @@ internal fun PhotoAlbum(ctx: Context, onClose: () -> Unit) {
             if (arr.length() < 200) break
             page++
         }
-        android.util.Log.i(
+        SxLog.i(
             "sxphoto",
             "photos=${list.size} pages=$pages inCar=" + list.count { !isOutsidePhoto(it) }
         )

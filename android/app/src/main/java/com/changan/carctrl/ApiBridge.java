@@ -2,13 +2,11 @@ package com.changan.carctrl;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -86,7 +84,7 @@ public class ApiBridge {
                     .putBoolean("seeded", true).apply();
             } catch (Exception e) {
                 // 发布包故意不携带 session_seed.json；标记已处理，避免每次 new ApiBridge 都重复读 assets 抛异常
-                Log.i(TAG, "seed import skipped: " + e.getMessage());
+                SxLog.i(TAG, "seed import skipped: " + e.getMessage());
                 sp.edit().putBoolean("seeded", true).apply();
             }
         }
@@ -116,10 +114,10 @@ public class ApiBridge {
             kAppSecret = o.optString("appSecret", "");
             kRefreshClient = o.optString("refreshClient", "");
             if (kAppId.isEmpty() || kAppSecret.isEmpty()) {
-                Log.w(TAG, MSG_NO_CREDS);
+                SxLog.w(TAG, MSG_NO_CREDS);
             }
         } catch (Exception e) {
-            Log.w(TAG, MSG_NO_CREDS);
+            SxLog.w(TAG, MSG_NO_CREDS);
         }
     }
 
@@ -262,10 +260,10 @@ public class ApiBridge {
                     .putString("refresh", d.optString("refresh_token", rf))
                     .putLong("expiresAt", System.currentTimeMillis() + d.optLong("expires_in", 3600) * 1000)
                     .apply();
-                Log.i(TAG, "token refreshed");
+                SxLog.i(TAG, "token refreshed");
             }
         } catch (Exception e) {
-            Log.w(TAG, "token refresh failed, will rely on re-login", e);
+            SxLog.w(TAG, "token refresh failed, will rely on re-login", e);
         }
     }
 
@@ -358,7 +356,7 @@ public class ApiBridge {
                 if (uid.isEmpty()) uid = sp.getString("wyl_uid", "");
                 if (uid.isEmpty()) uid = sp.getString("qr_uid", "");
                 if (uid.isEmpty()) uid = sp.getString("car_belong", "");
-                Log.i(TAG, "tokenInfo uidLen=" + uid.length());
+                SxLog.i(TAG, "tokenInfo uidLen=" + uid.length());
                 String ph = sp.getString("phone", "");
                 if (ph.length() >= 7) ph = ph.substring(0, 3) + "****" + ph.substring(ph.length() - 4);
                 return new JSONObject().put("hasToken", !at.isEmpty() || !qt.isEmpty())
@@ -374,7 +372,7 @@ public class ApiBridge {
                     try { cars(); } catch (Throwable e) { SxLog.quiet("ApiBridge", e); }
                     got = sp.getString("userId", "");
                 }
-                Log.i(TAG, "repairUid uidLen=" + got.length());
+                SxLog.i(TAG, "repairUid uidLen=" + got.length());
                 return new JSONObject().put("ok", !got.isEmpty()).put("uidLen", got.length()).toString();
             }
             case "dkDump": {
@@ -383,7 +381,7 @@ public class ApiBridge {
                     try {
                         String s = io.github.aw1y2z.changan.data.DkCore.INSTANCE.str(i);
                         o.put("s" + i, s == null ? "" : s);
-                        Log.i("dkDump", i + " => " + s);
+                        SxLog.i("dkDump", i + " => " + s);
                     } catch (Throwable ignored) { SxLog.quiet("ApiBridge", ignored); }
                 }
                 return o.toString();
@@ -463,7 +461,7 @@ public class ApiBridge {
                     return new JSONObject().put("error", "unknown api: " + name).toString();
             }
         } catch (Exception e) {
-            Log.e(TAG, "api " + name + " failed", e);
+            SxLog.e(TAG, "api " + name + " failed", e);
             try { return new JSONObject().put("error", e.getMessage() == null ? "error" : e.getMessage()).toString(); }
             catch (Exception ignore) { return "{\"error\":\"error\"}"; }
         }
@@ -490,7 +488,7 @@ public class ApiBridge {
             o.put("funCode", fc.isEmpty() ? JSONObject.NULL : new JSONObject(fc));
             String cars = sp.getString("cars", "");
             o.put("cars", cars.isEmpty() ? JSONObject.NULL : new JSONObject(cars));
-        } catch (Exception e) { Log.e(TAG, "state", e); }
+        } catch (Exception e) { SxLog.e(TAG, "state", e); }
         return o;
     }
 
@@ -531,7 +529,7 @@ public class ApiBridge {
         } else {
             out.put("ok", false).put("raw", r.toString());
         }
-        Log.i(TAG, "wylLogin => " + out);
+        SxLog.i(TAG, "wylLogin => " + out);
         return out;
     }
 
@@ -565,10 +563,10 @@ public class ApiBridge {
                     .putString("wyl_refresh", d.optString("refresh_token", rf))
                     .putLong("wyl_exp", System.currentTimeMillis() + d.optLong("expires_in", 3600) * 1000L)
                     .apply();
-            Log.i(TAG, "wyl token refreshed");
+            SxLog.i(TAG, "wyl token refreshed");
             return true;
         } catch (Exception e) {
-            Log.w(TAG, "wyl refresh failed", e);
+            SxLog.w(TAG, "wyl refresh failed", e);
             return false;
         }
     }
@@ -617,7 +615,7 @@ public class ApiBridge {
             out.put("msg", "车况通道未登录；钥匙通道已登录");
         }
         if (app2 != null) out.put("cars", app2.opt("cars"));
-        Log.i(TAG, "loginAll => app2=" + app2Ok + " wyl=" + wylOk);
+        SxLog.i(TAG, "loginAll => app2=" + app2Ok + " wyl=" + wylOk);
         return out;
     }
 
@@ -659,7 +657,7 @@ public class ApiBridge {
         } catch (com.changan.carctrl.cloud.OpenApi.AuthExpired e) {
             o.put("ok", false).put("authExpired", true).put("error", e.getMessage());
         } catch (Exception e) {
-            Log.e(TAG, "oaStatus", e);
+            SxLog.e(TAG, "oaStatus", e);
             o.put("ok", false).put("error", String.valueOf(e.getMessage()));
         }
         return o;
@@ -681,7 +679,7 @@ public class ApiBridge {
         } catch (com.changan.carctrl.cloud.OpenApi.AuthExpired e) {
             o.put("ok", false).put("authExpired", true).put("error", e.getMessage());
         } catch (Exception e) {
-            Log.e(TAG, "oaControl", e);
+            SxLog.e(TAG, "oaControl", e);
             o.put("ok", false).put("error", String.valueOf(e.getMessage()));
         }
         return o;
@@ -857,9 +855,9 @@ public class ApiBridge {
                         try { WidgetProvider.syncFromApp(ctx, car); } catch (Exception ignore) { SxLog.quiet("ApiBridge", ignore); }
                         return out;
                     }
-                    Log.i(TAG, "开放平台车况结构未识别，回退 app2");
+                    SxLog.i(TAG, "开放平台车况结构未识别，回退 app2");
                 } catch (Exception e) {
-                    Log.w(TAG, "开放平台车况失败，回退 app2：" + e.getMessage());
+                    SxLog.w(TAG, "开放平台车况失败，回退 app2：" + e.getMessage());
                 }
             }
         }
@@ -873,7 +871,7 @@ public class ApiBridge {
         if (!good) {
             out.put("error", out.optString("msg", "").isEmpty() ? "云端未返回车况" : out.optString("msg"));
         }
-        Log.i(TAG, "statusSmart app2 => code=" + out.opt("code") + " carLen=" + (car == null ? 0 : car.length())
+        SxLog.i(TAG, "statusSmart app2 => code=" + out.opt("code") + " carLen=" + (car == null ? 0 : car.length())
                 + " ok=" + good);
         return out;
     }
@@ -909,7 +907,7 @@ public class ApiBridge {
                         + "（未自动改用云端，可切到「云端」通道后重试）");
                 return br;
             }
-            Log.w(TAG, "蓝牙下发未完成，调用方允许降级走云端：" + br.optString("msg", ""));
+            SxLog.w(TAG, "蓝牙下发未完成，调用方允许降级走云端：" + br.optString("msg", ""));
         }
         if (!sp.getString("qr_token", "").isEmpty() && !cmd.isEmpty()
                 && com.changan.carctrl.cloud.OpenApi.cmdOf(cmd) != null) {
@@ -918,7 +916,7 @@ public class ApiBridge {
             JSONObject resp = oa.optJSONObject("resp");
             boolean dispatched = resp != null && !resp.optString("taskId", "").isEmpty();
             if (dispatched) return oa.put("channel", "openapi");   // 已下发：不二次下发
-            Log.w(TAG, "开放平台未下发，回退原厂通道：" + oa.optString("error", oa.optString("msg", "")));
+            SxLog.w(TAG, "开放平台未下发，回退原厂通道：" + oa.optString("error", oa.optString("msg", "")));
         }
         JSONObject out = exec(p);
         out.put("channel", "app2");
@@ -938,12 +936,12 @@ public class ApiBridge {
                 JSONObject st = status(new JSONObject());
                 JSONObject car = st.optJSONObject("carStatus");
                 if (car != null && carLocked(car)) {
-                    Log.i(TAG, "skip auto LockDoor: already locked");
+                    SxLog.i(TAG, "skip auto LockDoor: already locked");
                     return new JSONObject().put("ok", true).put("skipped", true)
                         .put("msg", "车辆已落锁，跳过自动上锁下发");
                 }
             } catch (Exception e) {
-                Log.w(TAG, "pre-lock car status check failed, will proceed", e);
+                SxLog.w(TAG, "pre-lock car status check failed, will proceed", e);
             }
         }
 
@@ -990,7 +988,7 @@ public class ApiBridge {
                 }
             }
         }
-        android.util.Log.i("CarCtrlApi", "exec cmd=" + p.optString("cmd", "") + " params=" + (p.optJSONObject("params") == null ? "{}" : p.optJSONObject("params").toString()));
+        SxLog.i("CarCtrlApi", "exec cmd=" + p.optString("cmd", "") + " params=" + (p.optJSONObject("params") == null ? "{}" : p.optJSONObject("params").toString()));
         JSONObject ex = request(BASE + "/app2/api/v3/control/execute?" + form(exf), "POST", "");
         if (ex.optInt("code", -1) != 0) throw new Exception("指令下发失败：" + ex.optString("msg", "未知"));
         Object exd = ex.opt("data");
@@ -1419,20 +1417,20 @@ public class ApiBridge {
                 java.util.List<String> topKeys = new java.util.ArrayList<>();
                 Iterator<String> kit = r.keys();
                 while (kit.hasNext()) topKeys.add(kit.next());
-                Log.i(TAG, "cloudBleProbe " + ep[0] + " code=" + r.opt("code") +
+                SxLog.i(TAG, "cloudBleProbe " + ep[0] + " code=" + r.opt("code") +
                         " status=" + r.opt("status_code") + " topKeys=" + topKeys);
             } catch (Throwable t) {
                 errors.put(ep[0] + ": " + t.getClass().getSimpleName());
-                Log.i(TAG, "cloudBleProbe " + ep[0] + " failed " + t.getClass().getSimpleName());
+                SxLog.i(TAG, "cloudBleProbe " + ep[0] + " failed " + t.getClass().getSimpleName());
             }
         }
         try {
             JSONArray ma = new JSONArray();
             for (String m : macs) ma.put(m);
             out.put("ok", true).put("macs", ma).put("hits", hits).put("errors", errors);
-            Log.i(TAG, "云端 MAC 探测结束：命中 " + hits.length() + " 项，候选 MAC " + ma);
+            SxLog.i(TAG, "云端 MAC 探测结束：命中 " + hits.length() + " 项，候选 MAC " + ma);
         } catch (Throwable t) {
-            Log.e(TAG, "cloudBleProbe result", t);
+            SxLog.e(TAG, "cloudBleProbe result", t);
         }
         return out;
     }

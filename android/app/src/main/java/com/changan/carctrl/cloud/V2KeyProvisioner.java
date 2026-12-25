@@ -5,7 +5,6 @@ import com.changan.carctrl.SxLog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -77,7 +76,7 @@ public final class V2KeyProvisioner {
             String userId = resolveUserId(token);
             out.put("userId", mask(userId));
             // userId 拿不到时不再直接中断：先按“不带 userId”提交，把服务端的真实报错（缺哪个参数）暴露出来
-            if (userId.isEmpty()) Log.w(TAG, "userId 未取到，按不带 userId 继续试探服务端");
+            if (userId.isEmpty()) SxLog.w(TAG, "userId 未取到，按不带 userId 继续试探服务端");
 
             KeyPair kp = keyPair();
             String publicB64 = Base64.getEncoder().encodeToString(kp.getPublic().getEncoded());
@@ -91,15 +90,15 @@ public final class V2KeyProvisioner {
                 try {
                     JSONObject prof = http("GET", HOST + "/app2/api/user-profile/get-profile?carId="
                             + URLEncoder.encode(carId, "UTF-8") + "&token=" + URLEncoder.encode(token, "UTF-8"), null);
-                    Log.i(TAG, "profile resp=" + trunc(prof.toString()));
+                    SxLog.d(TAG, "profile resp=" + trunc(prof.toString()));
                     userId = deepFindUserId(prof);
                     if (!userId.isEmpty()) {
                         carPrefs().edit().putString("userId", userId).apply();
                         out.put("userId", mask(userId));
-                        Log.i(TAG, "userId resolved from profile");
+                        SxLog.i(TAG, "userId resolved from profile");
                     }
                 } catch (Throwable t) {
-                    Log.w(TAG, "profile query failed", t);
+                    SxLog.w(TAG, "profile query failed", t);
                 }
             }
             // 车辆列表兜底：POST 版本（GET 不被支持）
@@ -107,22 +106,22 @@ public final class V2KeyProvisioner {
                 try {
                     JSONObject cars2 = http("POST", HOST + "/app2/api/user/cars?type=0&token="
                             + URLEncoder.encode(token, "UTF-8"), "");
-                    Log.i(TAG, "cars(POST) keys=" + keySet(cars2));
+                    SxLog.i(TAG, "cars(POST) keys=" + keySet(cars2));
                     userId = deepFindUserId(cars2);
                 } catch (Throwable t) {
-                    Log.w(TAG, "cars POST query failed", t);
+                    SxLog.w(TAG, "cars POST query failed", t);
                 }
             }
-            if (userId.isEmpty()) Log.w(TAG, "userId 仍为空：query-key 会返回空列表");
+            if (userId.isEmpty()) SxLog.w(TAG, "userId 仍为空：query-key 会返回空列表");
 
             // 云端支持哪些钥匙能力（是否允许点火 LAUNCH / ENGINE）：走加密信封（服务端要求 s 非空）
             try {
                 TreeMap<String, Object> ff = params("carId", carId, "deviceInfo", deviceInfoJson());
                 if (!userId.isEmpty()) ff.put("userId", userId);
                 JSONObject feat = post("/app2/api/dk/key/query-supported-featured", token, serverKey, ff);
-                Log.i(TAG, "supported-featured resp=" + trunc(feat.toString()));
+                SxLog.d(TAG, "supported-featured resp=" + trunc(feat.toString()));
             } catch (Throwable t) {
-                Log.w(TAG, "supported-featured failed", t);
+                SxLog.w(TAG, "supported-featured failed", t);
             }
 
             // 云端会话 ID（签发/激活钥匙前一般要先申请）
@@ -131,9 +130,9 @@ public final class V2KeyProvisioner {
                         "keyType", String.valueOf(1 << 2), "deviceId", deviceId(), "phoneType", phoneType());
                 if (!userId.isEmpty()) sf.put("userId", userId);
                 JSONObject sess = post("/app2/api/dk/session/apply-for-session-id", token, serverKey, sf);
-                Log.i(TAG, "session resp=" + trunc(sess.toString()));
+                SxLog.d(TAG, "session resp=" + trunc(sess.toString()));
             } catch (Throwable t) {
-                Log.w(TAG, "session failed", t);
+                SxLog.w(TAG, "session failed", t);
             }
 
             String publicKeyId = sp.getString("publicKeyId", "");
@@ -145,7 +144,7 @@ public final class V2KeyProvisioner {
                         "deviceId", deviceId());
                 if (!userId.isEmpty()) rf.put("userId", userId);
                 JSONObject reg = post("/app2/api/dk/key/register", token, serverKey, rf);
-                Log.i(TAG, "register resp=" + trunc(reg.toString()));
+                SxLog.d(TAG, "register resp=" + trunc(reg.toString()));
                 // 云端把 publicKeyId 直接放在 data 里（标量字符串），不是对象
                 Object rd = reg.opt("data");
                 if (rd instanceof JSONObject) {
@@ -156,7 +155,7 @@ public final class V2KeyProvisioner {
                 }
                 if (publicKeyId.isEmpty()) publicKeyId = firstNonEmpty(reg, "publicKeyId", "keyId");
                 if (publicKeyId.isEmpty()) throw new IllegalStateException("注册公钥未返回 publicKeyId: " + reg);
-                Log.i(TAG, "publicKeyId=" + publicKeyId);
+                SxLog.i(TAG, "publicKeyId=" + publicKeyId);
                 sp.edit().putString("publicKeyId", publicKeyId).apply();
             }
             out.put("publicKeyId", publicKeyId);
@@ -166,9 +165,9 @@ public final class V2KeyProvisioner {
                     "carId", carId,
                     "deviceId", deviceId());
             if (!userId.isEmpty()) qf.put("userId", userId);
-            Log.i(TAG, "query-key params keys=" + qf.keySet() + " userIdLen=" + userId.length());
+            SxLog.i(TAG, "query-key params keys=" + qf.keySet() + " userIdLen=" + userId.length());
             JSONObject query = post("/app2/api/dk/key/query-key", token, serverKey, qf);
-            Log.i(TAG, "query-key resp=" + trunc(query.toString()));
+            SxLog.d(TAG, "query-key resp=" + trunc(query.toString()));
             if (!ok(query)) throw new IllegalStateException("查询钥匙失败: " + query);
 
             JSONArray keys = asArray(query);
@@ -178,12 +177,12 @@ public final class V2KeyProvisioner {
                     TreeMap<String, Object> syf = params("appId", APP_ID, "carId", carId);
                     if (!userId.isEmpty()) syf.put("userId", userId);
                     JSONObject sync = post("/app2/api/dk/key/sync-key", token, serverKey, syf);
-                    Log.i(TAG, "sync-key resp=" + trunc(sync.toString()));
+                    SxLog.d(TAG, "sync-key resp=" + trunc(sync.toString()));
                     query = post("/app2/api/dk/key/query-key", token, serverKey, qf);
-                    Log.i(TAG, "query-key(after sync) resp=" + trunc(query.toString()));
+                    SxLog.d(TAG, "query-key(after sync) resp=" + trunc(query.toString()));
                     keys = asArray(query);
                 } catch (Throwable t) {
-                    Log.w(TAG, "sync-key failed", t);
+                    SxLog.w(TAG, "sync-key failed", t);
                 }
             }
             out.put("keyCount", keys == null ? 0 : keys.length());
@@ -212,7 +211,7 @@ public final class V2KeyProvisioner {
                 dl = post("/app2/api/dk/key/download-share", token, serverKey, df);
             }
             if (!ok(dl)) throw new IllegalStateException("下载钥匙失败: " + dl);
-            Log.i(TAG, "download resp keys=" + keySet(dl) + " dataKeys=" + keySet(dataOf(dl)));
+            SxLog.i(TAG, "download resp keys=" + keySet(dl) + " dataKeys=" + keySet(dataOf(dl)));
             JSONObject d = dataOf(dl);
             out.put("download", summarize(d));
 
@@ -245,9 +244,9 @@ public final class V2KeyProvisioner {
             if (!vin.isEmpty()) sp.edit().putString("vin", vin).apply();
             out.put("ok", true);
             out.put("key", summarizeKey(m));
-            Log.i(TAG, "provision ok keyId=" + m.keyId + " cardId=" + m.cardId);
+            SxLog.i(TAG, "provision ok keyId=" + m.keyId + " cardId=" + m.cardId);
         } catch (Throwable t) {
-            Log.e(TAG, "provision failed", t);
+            SxLog.e(TAG, "provision failed", t);
             try {
                 out.put("ok", false);
                 out.put("error", t.getClass().getSimpleName() + ": " + t.getMessage());
@@ -343,7 +342,7 @@ public final class V2KeyProvisioner {
                 cachedKp = new KeyPair(q, p);
                 return cachedKp;
             } catch (Exception e) {
-                Log.w(TAG, "stored keypair broken, regenerating", e);
+                SxLog.w(TAG, "stored keypair broken, regenerating", e);
             }
         }
         KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
@@ -400,42 +399,42 @@ public final class V2KeyProvisioner {
         try {
             JSONObject cars = http("GET", HOST + "/app2/api/user/cars?type=0&token="
                     + URLEncoder.encode(token, "UTF-8"), null);
-            Log.i(TAG, "cars code=" + cars.opt("code") + " status=" + cars.opt("status_code")
+            SxLog.i(TAG, "cars code=" + cars.opt("code") + " status=" + cars.opt("status_code")
                     + " topKeys=" + keySet(cars));
             Object d = cars.opt("data");
             if (d instanceof JSONArray) {
                 JSONArray arr = (JSONArray) d;
-                Log.i(TAG, "cars data size=" + arr.length());
+                SxLog.i(TAG, "cars data size=" + arr.length());
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject o = arr.optJSONObject(i);
                     if (o == null) continue;
-                    Log.i(TAG, "cars[" + i + "] keys=" + keySet(o));
+                    SxLog.i(TAG, "cars[" + i + "] keys=" + keySet(o));
                     String u = deepFindUserId(o);
                     if (!u.isEmpty()) {
                         carPrefs().edit().putString("userId", u).apply();
-                        Log.i(TAG, "userId resolved from cars[" + i + "]");
+                        SxLog.i(TAG, "userId resolved from cars[" + i + "]");
                         return u;
                     }
                 }
             } else if (d instanceof JSONObject) {
-                Log.i(TAG, "cars data keys=" + keySet((JSONObject) d));
+                SxLog.i(TAG, "cars data keys=" + keySet((JSONObject) d));
                 String u = deepFindUserId((JSONObject) d);
                 if (!u.isEmpty()) {
                     carPrefs().edit().putString("userId", u).apply();
-                    Log.i(TAG, "userId resolved from cars.data");
+                    SxLog.i(TAG, "userId resolved from cars.data");
                     return u;
                 }
             } else {
-                Log.i(TAG, "cars data=" + (d == null ? "null" : d.getClass().getSimpleName()));
+                SxLog.i(TAG, "cars data=" + (d == null ? "null" : d.getClass().getSimpleName()));
             }
             String u = deepFindUserId(cars);
             if (!u.isEmpty()) {
                 carPrefs().edit().putString("userId", u).apply();
-                Log.i(TAG, "userId resolved from cars root");
+                SxLog.i(TAG, "userId resolved from cars root");
                 return u;
             }
         } catch (Exception e) {
-            Log.w(TAG, "resolve userId failed", e);
+            SxLog.w(TAG, "resolve userId failed", e);
         }
         return "";
     }

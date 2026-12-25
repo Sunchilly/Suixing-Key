@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.security.keystore.KeyGenParameterSpec;
 import android.util.Base64;
-import android.util.Log;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.security.KeyStore;
@@ -58,7 +57,7 @@ public final class DigitalKeyRepository {
             DigitalKeyMaterial fromChanVk1 = DigitalKeyMaterial.fromChanVk1(new String(cipher.doFinal(copyOfRange2), StandardCharsets.UTF_8));
             return fromChanVk1.isValid() ? fromChanVk1 : null;
         } catch (Throwable th) {
-            Log.w(TAG, "解密数字钥匙失败", th);
+            SxLog.w(TAG, "解密数字钥匙失败", th);
             return null;
         }
     }
@@ -172,7 +171,7 @@ public final class DigitalKeyRepository {
                 jSONObject.put("summary", digitalKeyMaterial.maskedSummary());
             }
         } catch (Exception e) {
-            Log.w(TAG, "生成钥匙状态失败", e);
+            SxLog.w(TAG, "生成钥匙状态失败", e);
         }
         return jSONObject;
     }
@@ -197,7 +196,7 @@ public final class DigitalKeyRepository {
         try {
             importKey(string, "legacy");
         } catch (Exception e) {
-            Log.w(TAG, "迁移旧钥匙失败", e);
+            SxLog.w(TAG, "迁移旧钥匙失败", e);
         }
     }
 

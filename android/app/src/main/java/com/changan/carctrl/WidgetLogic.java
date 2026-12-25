@@ -10,7 +10,6 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.widget.RemoteViews;
 import android.widget.Toast;
 
@@ -106,7 +105,7 @@ public final class WidgetLogic {
     static void handleCmd(Context ctx, Intent intent, BroadcastReceiver.PendingResult pr, Class<?> cls) {
         // 安全闸：小组件 Receiver 是 exported 的，必须确认广播来自我们自己的 PendingIntent
         if (!tokenOk(ctx, intent)) {
-            Log.w(TAG, "丢弃无令牌的控车广播（可能来自第三方 App）");
+            SxLog.w(TAG, "丢弃无令牌的控车广播（可能来自第三方 App）");
             if (pr != null) pr.finish();
             return;
         }
@@ -170,7 +169,7 @@ public final class WidgetLogic {
                 }
             } catch (Exception e) {
                 msg = e.getMessage() == null ? "网络异常" : e.getMessage();
-                Log.w(TAG, "widget cmd failed: " + cmd, e);
+                SxLog.w(TAG, "widget cmd failed: " + cmd, e);
             }
             try {
                 if (ok && trunkToggle) sp.edit().putBoolean("trunk_open", "OpenTrunk".equals(cmd)).apply();
@@ -214,7 +213,7 @@ public final class WidgetLogic {
     /** 小组件右上角点击：在「网络」与「蓝牙钥匙」之间切换，并刷新全部样式的小组件。 */
     static void toggleMode(Context ctx, Intent intent, BroadcastReceiver.PendingResult pr, Class<?> cls) {
         if (!tokenOk(ctx, intent)) {
-            Log.w(TAG, "丢弃无令牌的模式切换广播（可能来自第三方 App）");
+            SxLog.w(TAG, "丢弃无令牌的模式切换广播（可能来自第三方 App）");
             if (pr != null) pr.finish();
             return;
         }
@@ -233,7 +232,7 @@ public final class WidgetLogic {
                 try { Toast.makeText(ctx, toast, Toast.LENGTH_SHORT).show(); } catch (Exception ignore) { SxLog.quiet("WidgetLogic", ignore); }
             });
         } catch (Exception e) {
-            Log.w(TAG, "toggleMode", e);
+            SxLog.w(TAG, "toggleMode", e);
         } finally {
             if (pr != null) {
                 try { pr.finish(); } catch (Exception ignored) { SxLog.quiet("WidgetLogic", ignored); }
@@ -255,7 +254,7 @@ public final class WidgetLogic {
      */
     static void handleAcCmd(Context ctx, Intent intent, BroadcastReceiver.PendingResult pr, Class<?> cls) {
         if (!tokenOk(ctx, intent)) {
-            Log.w(TAG, "丢弃无令牌的空调广播（可能来自第三方 App）");
+            SxLog.w(TAG, "丢弃无令牌的空调广播（可能来自第三方 App）");
             if (pr != null) pr.finish();
             return;
         }
@@ -377,7 +376,7 @@ public final class WidgetLogic {
                 }
             } catch (Exception e) {
                 err = e.getMessage() == null ? "网络异常" : e.getMessage();
-                Log.w(TAG, "widget refresh status failed", e);
+                SxLog.w(TAG, "widget refresh status failed", e);
             }
             try {
                 String time = new SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date());
@@ -461,7 +460,7 @@ public final class WidgetLogic {
                 }
             }
             ed.putString(K_UPDATED, new SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date()));
-        } catch (Exception e) { Log.w(TAG, "saveCarStatus", e); }
+        } catch (Exception e) { SxLog.w(TAG, "saveCarStatus", e); }
         ed.apply();
     }
 
@@ -495,7 +494,7 @@ public final class WidgetLogic {
                 else if (cls == WidgetBarProvider.class) WidgetBarProvider.render(ctx, mgr, id);
                 else if (cls == WidgetAcProvider.class) WidgetAcProvider.render(ctx, mgr, id);
             }
-        } catch (Exception e) { Log.w(TAG, "refreshAll", e); }
+        } catch (Exception e) { SxLog.w(TAG, "refreshAll", e); }
     }
 
     /** 四种样式的类表：凡是「刷新所有卡片」的动作都照这个顺序走。 */
@@ -547,7 +546,7 @@ public final class WidgetLogic {
             am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME,
                     android.os.SystemClock.elapsedRealtime() + TICK_MS, tickPi(ctx));
         } catch (Throwable e) {
-            Log.w(TAG, "scheduleTick", e);
+            SxLog.w(TAG, "scheduleTick", e);
         }
     }
 
@@ -600,13 +599,13 @@ public final class WidgetLogic {
                 }
             } catch (Exception e) {
                 err = e.getMessage() == null ? "网络异常" : e.getMessage();
-                Log.w(TAG, "widget tick refresh failed", e);
+                SxLog.w(TAG, "widget tick refresh failed", e);
             }
             try {
                 String time = new SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date());
                 setStatusAll(ctx, ok ? ("车况已更新 " + time) : ("车况刷新失败 " + time));
                 renderAll(ctx);
-                if (!ok && err != null) Log.w(TAG, "小组件刷新失败：" + err);
+                if (!ok && err != null) SxLog.w(TAG, "小组件刷新失败：" + err);
             } finally {
                 finishPr.run();
             }

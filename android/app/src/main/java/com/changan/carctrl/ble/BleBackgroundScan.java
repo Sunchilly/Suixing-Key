@@ -11,7 +11,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.util.Log;
 
 
 /**
@@ -62,7 +61,7 @@ public final class BleBackgroundScan {
      * 保留入口仅用于兼容旧调用。
      */
     public static boolean start(Context ctx) {
-        Log.i(TAG, "系统级静默扫描已停用（回退应用直连模式）");
+        SxLog.i(TAG, "系统级静默扫描已停用（回退应用直连模式）");
         return false;
     }
 

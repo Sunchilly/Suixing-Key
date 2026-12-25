@@ -1,10 +1,11 @@
 package com.changan.carctrl.ble;
 
+import com.changan.carctrl.SxLog;
+
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.util.Log;
 
 /**
  * 开机 / 应用更新后的自启动入口：
@@ -32,30 +33,30 @@ public final class BootReceiver extends BroadcastReceiver {
         try {
             com.changan.carctrl.WidgetLogic.keepAlive(ctx);
         } catch (Throwable t) {
-            Log.w(TAG, "恢复小组件心跳失败 " + t);
+            SxLog.w(TAG, "恢复小组件心跳失败 " + t);
         }
         SharedPreferences sp = ctx.getSharedPreferences("dk_vkey", Context.MODE_PRIVATE);
         boolean near = sp.getBoolean(NearUnlockService.PREF_ENABLED, false);
         boolean lock = sp.getBoolean(NearUnlockService.PREF_AUTO_LOCK, false);
-        Log.i(TAG, "自启动广播 " + action + " near=" + near + " lock=" + lock);
+        SxLog.i(TAG, "自启动广播 " + action + " near=" + near + " lock=" + lock);
         try {
             if (ctx.getSharedPreferences("v2key", Context.MODE_PRIVATE)
                     .getBoolean("presence_enabled", false)) {
                 com.changan.carctrl.ble.v2.V2PresenceService.start(ctx);
-                Log.i(TAG, "已恢复 V2 车内钥匙在线服务");
+                SxLog.i(TAG, "已恢复 V2 车内钥匙在线服务");
             }
         } catch (Throwable t) {
-            Log.w(TAG, "恢复 V2 服务失败 " + t);
+            SxLog.w(TAG, "恢复 V2 服务失败 " + t);
         }
         if (!near && !lock) return;
         try {
             if (NearUnlockService.start(ctx)) {
-                Log.i(TAG, "已随开机/更新重新拉起近车服务");
+                SxLog.i(TAG, "已随开机/更新重新拉起近车服务");
             } else {
-                Log.w(TAG, "开机拉起前台服务被系统限制（请检查「自启动」与电池白名单）");
+                SxLog.w(TAG, "开机拉起前台服务被系统限制（请检查「自启动」与电池白名单）");
             }
         } catch (Throwable t) {
-            Log.w(TAG, "自启动启动服务失败 " + t);
+            SxLog.w(TAG, "自启动启动服务失败 " + t);
         }
     }
 }

@@ -15,7 +15,6 @@ import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.os.Build;
-import android.util.Log;
 
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayDeque;
@@ -141,7 +140,7 @@ public final class V2GattLink {
     };
 
     private void state(String s, String d) {
-        Log.i(TAG, s + (d == null || d.isEmpty() ? "" : " " + d));
+        SxLog.i(TAG, s + (d == null || d.isEmpty() ? "" : " " + d));
         if (listener != null) listener.onState(s, d);
     }
 
@@ -175,23 +174,23 @@ public final class V2GattLink {
             byte[] body = Arrays.copyOfRange(f, 5, 5 + bodyLen);
             byte[] crc = Arrays.copyOfRange(f, f.length - 2, f.length);
             if (!V2Crypto.checkCheckSum(Arrays.copyOfRange(f, 0, 5), body, crc)) {
-                Log.w(TAG, "crc mismatch " + V2Crypto.bytesToHex(f, false));
+                SxLog.w(TAG, "crc mismatch " + V2Crypto.bytesToHex(f, false));
                 return;
             }
             boolean encrypted = (flags & V2Crypto.ENCRYPT_YSE) != 0;
             if (encrypted) {
-                if (sessionKey == null) { Log.w(TAG, "encrypted frame before session"); return; }
+                if (sessionKey == null) { SxLog.w(TAG, "encrypted frame before session"); return; }
                 body = V2Crypto.aesDecrypt(sessionKey, sessionKeyIv, body);
             }
             if (body.length < 2) return;
             int messageId = body[0] & 0xFF;
             int commandId = body[1] & 0xFF;
             byte[] payload = Arrays.copyOfRange(body, 2, body.length);
-            Log.i(TAG, "rx mid=" + messageId + " cid=" + commandId
+            SxLog.i(TAG, "rx mid=" + messageId + " cid=" + commandId
                     + " enc=" + encrypted + " len=" + payload.length);
             handle(messageId, commandId, payload, f[4] & 0xFF);
         } catch (Throwable t) {
-            Log.e(TAG, "parse frame failed", t);
+            SxLog.e(TAG, "parse frame failed", t);
         }
     }
 
@@ -213,7 +212,7 @@ public final class V2GattLink {
                 onAuth(mid, cid, t77, frameFsn);
                 return;
             }
-            Log.w(TAG, "unknown auth apdu " + V2Crypto.bytesToHex(apdu, false));
+            SxLog.w(TAG, "unknown auth apdu " + V2Crypto.bytesToHex(apdu, false));
             return;
         }
         if (mid == 3 && cid == 2) {
@@ -238,7 +237,7 @@ public final class V2GattLink {
             // 心跳应答
             return;
         }
-        Log.d(TAG, "ignore mid=" + mid + " cid=" + cid);
+        SxLog.d(TAG, "ignore mid=" + mid + " cid=" + cid);
     }
 
     private void onGpd(int mid, int cid, byte[] rr, byte[] rkp, int frameFsn) {
@@ -258,7 +257,7 @@ public final class V2GattLink {
             send(V2Crypto.createFrame(0, 0, 0, 0, frameFsn, body));
             state("gpd", "会话密钥已建立");
         } catch (Throwable t) {
-            Log.e(TAG, "gpd failed", t);
+            SxLog.e(TAG, "gpd failed", t);
             state("error", "GPD 处理失败: " + t.getMessage());
         }
     }
@@ -280,7 +279,7 @@ public final class V2GattLink {
             send(V2Crypto.createFrame(0, 0, 0, 0, frameFsn, responseBody(mid, cid, auth)));
             state("authsent", "等待车端确认");
         } catch (Throwable t) {
-            Log.e(TAG, "auth failed", t);
+            SxLog.e(TAG, "auth failed", t);
             state("authfail", String.valueOf(t.getMessage()));
         }
     }
@@ -308,7 +307,7 @@ public final class V2GattLink {
                 } catch (InterruptedException e) {
                     break;
                 } catch (Throwable t) {
-                    Log.w(TAG, "heartbeat failed", t);
+                    SxLog.w(TAG, "heartbeat failed", t);
                     break;
                 }
             }

@@ -78,7 +78,7 @@ public class WidgetMiniProvider extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.m_root, WidgetLogic.pi(ctx, WidgetMiniProvider.class, widgetId, 9, WidgetLogic.ACTION_REFRESH, null));
             mgr.updateAppWidget(widgetId, v);
         } catch (Exception e) {
-            android.util.Log.e("CarWidget", "render mini failed", e);
+            SxLog.e("CarWidget", "render mini failed", e);
         }
     }
 }

@@ -64,6 +64,48 @@ public final class SxLog {
         } catch (Throwable ignored) { SxLog.quiet("SxLog", ignored); }
     }
 
+    /** 警告级日志：始终输出，用于连接失败、认证被拒这类必须留痕的状态。 */
+    public static void w(String tag, String msg) {
+        try {
+            Log.w(tag, msg);
+        } catch (Throwable ignored) { SxLog.quiet("SxLog", ignored); }
+    }
+
+    /** 错误级日志：始终输出，用于崩溃与不可恢复异常。 */
+    public static void e(String tag, String msg) {
+        try {
+            Log.e(tag, msg);
+        } catch (Throwable ignored) { SxLog.quiet("SxLog", ignored); }
+    }
+
+    /** 警告级（带异常）。 */
+    public static void w(String tag, String msg, Throwable t) {
+        try {
+            Log.w(tag, msg, t);
+        } catch (Throwable ignored) { SxLog.quiet("SxLog", ignored); }
+    }
+
+    /** 错误级（带异常）。 */
+    public static void e(String tag, String msg, Throwable t) {
+        try {
+            Log.e(tag, msg, t);
+        } catch (Throwable ignored) { SxLog.quiet("SxLog", ignored); }
+    }
+
+    /** 警告级（只有异常）。 */
+    public static void w(String tag, Throwable t) {
+        try {
+            Log.w(tag, String.valueOf(t));
+        } catch (Throwable ignored) { SxLog.quiet("SxLog", ignored); }
+    }
+
+    /** 错误级（只有异常）。 */
+    public static void e(String tag, Throwable t) {
+        try {
+            Log.e(tag, String.valueOf(t));
+        } catch (Throwable ignored) { SxLog.quiet("SxLog", ignored); }
+    }
+
     /** 二进制内容：调试模式返回十六进制，否则只给长度。 */
     public static String hex(byte[] b) {
         if (b == null) return "";

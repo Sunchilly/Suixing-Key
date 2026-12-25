@@ -82,7 +82,7 @@ public class WidgetBarProvider extends AppWidgetProvider {
             }
             mgr.updateAppWidget(widgetId, v);
         } catch (Exception e) {
-            android.util.Log.e("CarWidget", "render bar failed", e);
+            SxLog.e("CarWidget", "render bar failed", e);
         }
     }
 }

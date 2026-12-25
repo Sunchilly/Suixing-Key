@@ -9,11 +9,9 @@ import com.changan.carctrl.ui.feature.maint.*
 import com.changan.carctrl.ui.feature.mine.*
 
 import android.content.Context
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /* ============================ 车况 ============================ */

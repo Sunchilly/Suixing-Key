@@ -64,7 +64,7 @@ public final class CrashGuard {
         } finally {
             if (w != null) w.close();
         }
-        Log.e(TAG, "crash saved -> " + f.getAbsolutePath());
+        SxLog.e(TAG, "crash saved -> " + f.getAbsolutePath());
     }
 
     /** 取上一次崩溃记录；没有则返回空串。 */

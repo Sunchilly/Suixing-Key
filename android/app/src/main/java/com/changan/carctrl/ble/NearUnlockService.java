@@ -14,7 +14,6 @@ import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
-import android.util.Log;
 
 import com.changan.carctrl.BleBridge;
 import com.changan.carctrl.R;
@@ -122,7 +121,7 @@ public final class NearUnlockService extends Service {
             else ctx.startService(it);
             return true;
         } catch (Throwable t) {
-            Log.e(TAG, "start failed", t);
+            SxLog.e(TAG, "start failed", t);
             return false;
         }
     }
@@ -132,7 +131,7 @@ public final class NearUnlockService extends Service {
      * 保留方法仅用于兼容旧调用。
      */
     public static void wakeFallback(Context ctx) {
-        Log.i(TAG, "wakeFallback 已停用：当前为应用直连模式，由前台服务按间隔主动扫描");
+        SxLog.i(TAG, "wakeFallback 已停用：当前为应用直连模式，由前台服务按间隔主动扫描");
     }
 
     private static int piFlags() {
@@ -148,7 +147,7 @@ public final class NearUnlockService extends Service {
      */
     /** 自启恢复闹钟已停用（回退应用直连模式）。保留方法仅用于兼容旧调用。 */
     public static void scheduleRevive(Context ctx, long delayMs) {
-        Log.i(TAG, "scheduleRevive 已停用（应用直连模式）");
+        SxLog.i(TAG, "scheduleRevive 已停用（应用直连模式）");
     }
 
     /**
@@ -157,13 +156,13 @@ public final class NearUnlockService extends Service {
      */
     /** 离车复核闹钟已停用（回退应用直连模式）。保留方法仅用于兼容旧调用。 */
     public static void scheduleAwayCheck(Context ctx, long delayMs) {
-        Log.i(TAG, "scheduleAwayCheck 已停用（应用直连模式）");
+        SxLog.i(TAG, "scheduleAwayCheck 已停用（应用直连模式）");
     }
 
     /** 守护闹钟：每 15 分钟自检一次；服务被系统回收/被划掉后由它（或静默扫描）重新拉起。 */
     /** 守护闹钟已停用（回退应用直连模式）。保留方法仅用于兼容旧调用。 */
     public static void scheduleGuard(Context ctx) {
-        Log.i(TAG, "scheduleGuard 已停用（应用直连模式）");
+        SxLog.i(TAG, "scheduleGuard 已停用（应用直连模式）");
     }
 
     /** 开关全部关闭时撤销所有后台闹钟，确保「关闭即彻底停止后台」。 */
@@ -256,10 +255,10 @@ public final class NearUnlockService extends Service {
                 startForeground(NOTIF_ID, n);
             }
         } catch (Throwable t) {
-            Log.w(TAG, "startForeground failed: " + t);
+            SxLog.w(TAG, "startForeground failed: " + t);
         }
         long sec = intervalSec(this);
-        Log.i(TAG, "onStartCommand（应用直连模式） action=" + action + " near=" + near + " lock=" + lock + " sec=" + sec);
+        SxLog.i(TAG, "onStartCommand（应用直连模式） action=" + action + " near=" + near + " lock=" + lock + " sec=" + sec);
         // 清理旧版本遗留的系统级静默扫描与守护/离车/自启闹钟（回退应用直连后不再使用）
         try { BleBackgroundScan.stop(this); } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
         cancelAlarms(this);
@@ -328,7 +327,7 @@ public final class NearUnlockService extends Service {
                 try {
                     linkTickInner();
                 } catch (Throwable t) {
-                    Log.w(TAG, "immediate check failed", t);
+                    SxLog.w(TAG, "immediate check failed", t);
                 }
             }, 0, TimeUnit.MILLISECONDS);
         } catch (Throwable t) {
@@ -442,7 +441,7 @@ public final class NearUnlockService extends Service {
         try {
             next = linkTickInner();
         } catch (Throwable t) {
-            Log.w(TAG, "linkTick failed", t);
+            SxLog.w(TAG, "linkTick failed", t);
             appendLinkEvent("检测异常 " + t);
             next = 8000L;
         } finally {
@@ -606,9 +605,9 @@ public final class NearUnlockService extends Service {
             JSONObject out = new JSONObject(api.dispatch("status", new JSONObject()));
             JSONObject car = out.optJSONObject("carStatus");
             if (car != null && car.length() > 0) state = isLocked(car) ? 1 : 0;
-            Log.i(TAG, "锁状态查询 locked=" + state + " " + com.changan.carctrl.CarState.brief(car));
+            SxLog.i(TAG, "锁状态查询 locked=" + state + " " + com.changan.carctrl.CarState.brief(car));
         } catch (Throwable t) {
-            Log.w(TAG, "锁状态查询失败", t);
+            SxLog.w(TAG, "锁状态查询失败", t);
         }
         sp.edit().putInt(PREF_LOCK_STATE, state).putLong(PREF_LOCK_STATE_AT, now).apply();
         return state;
@@ -742,7 +741,7 @@ public final class NearUnlockService extends Service {
             m = repo.get();
             return (m != null && m.isValid()) ? m : null;
         } catch (Throwable t) {
-            Log.w(TAG, "autoKey failed", t);
+            SxLog.w(TAG, "autoKey failed", t);
             return null;
         }
     }
@@ -790,7 +789,7 @@ public final class NearUnlockService extends Service {
             }
             sb.append(line);
             sp.edit().putString(PREF_LINK_EVENTS, sb.toString()).apply();
-            Log.i(TAG, line);
+            SxLog.i(TAG, line);
         } catch (Throwable ignored) { SxLog.quiet("NearUnlockService", ignored); }
     }
 
@@ -863,7 +862,7 @@ public final class NearUnlockService extends Service {
             BleEngine engine = BleBridge.sharedEngine(this);
             // 手动控车/建链正在进行时，后台扫描避让：避免同时 startScan 抢占 GATT 建链或触发 MIUI 扫描限制
             if (engine.isBusy()) {
-                Log.i(TAG, "engine 正在建链/控车，本轮后台扫描跳过");
+                SxLog.i(TAG, "engine 正在建链/控车，本轮后台扫描跳过");
                 return;
             }
             long sec = intervalSec(this);
@@ -874,12 +873,12 @@ public final class NearUnlockService extends Service {
             // 尚未绑定 → 自动发现一轮（无过滤 + 服务UUID过滤 + OUI 打分），发现后认证成功自动绑定。
             List<String> learned = BleScanner.knownMacs(this);
             List<BleScanner.Hit> hits = learned.isEmpty()
-                    ? BleScanner.discoverVehicles(this, 2500L, s -> Log.i(TAG, s))
-                    : BleScanner.scanByMacs(this, learned, 3500L, s -> Log.i(TAG, s));
+                    ? BleScanner.discoverVehicles(this, 2500L, s -> SxLog.i(TAG, s))
+                    : BleScanner.scanByMacs(this, learned, 3500L, s -> SxLog.i(TAG, s));
             BleScanner.Hit hit = BleScanner.pickVehicle(this, hits);
             if (hit == null) {
                 if (engine.isConnected()) engine.release();
-                Log.i(TAG, "本轮扫描未发现车辆广播");
+                SxLog.i(TAG, "本轮扫描未发现车辆广播");
                 // 人离开车辆：清掉「近处手动上锁」标记，下次靠近按正常流程判定
                 sp.edit().putInt(PREF_LOCK_SEEN, -1).putLong(PREF_MANUAL_LOCK, 0L).apply();
                 saveState(now, 0, -1, "附近未发现车辆（" + sec + " 秒后扫描重连）");
@@ -888,7 +887,7 @@ public final class NearUnlockService extends Service {
             }
             if (!nearEnabled) return; // 只开离车自动上锁时，车在近处无需解锁
             double dist = BleScanner.distanceMeters(hit.rssi);
-            Log.i(TAG, "发现 " + hit.address + " RSSI=" + hit.rssi + " " + BleScanner.describe(dist));
+            SxLog.i(TAG, "发现 " + hit.address + " RSSI=" + hit.rssi + " " + BleScanner.describe(dist));
             if (hit.rssi < BleScanner.NEAR_RSSI) {
                 if (engine.isConnected()) engine.release();
                 // 判定为「不在车边」：清掉近处手动上锁标记
@@ -920,16 +919,16 @@ public final class NearUnlockService extends Service {
                         .putInt(PREF_LOCK_STATE, 0).putLong(PREF_LOCK_STATE_AT, now)
                         .putLong(PREF_MANUAL_LOCK, 0L).putInt(PREF_LOCK_SEEN, 0).apply();
                 saveState(now, rssi, d, "已自动解锁");
-                Log.i(TAG, "近车自动解锁成功 rssi=" + rssi + " " + BleScanner.describe(d));
+                SxLog.i(TAG, "近车自动解锁成功 rssi=" + rssi + " " + BleScanner.describe(d));
             } else {
                 String err = engine.lastTimeout() ? "自动解锁超时已阻断，" + sec + " 秒后重试"
                         : "自动解锁失败：车辆未确认，" + sec + " 秒后重试";
                 saveState(now, rssi, d, err);
-                Log.w(TAG, err);
+                SxLog.w(TAG, err);
             }
         } catch (Throwable t) {
             saveState(now, 0, -1, "检测异常：" + t);
-            Log.e(TAG, "checkOnce failed", t);
+            SxLog.e(TAG, "checkOnce failed", t);
         }
     }
 
@@ -957,7 +956,7 @@ public final class NearUnlockService extends Service {
             // 顺手刷新锁状态缓存：已落锁则清零「跳过解锁」计数，下次靠近能立即解锁
             sp.edit().putInt(PREF_LOCK_STATE, locked ? 1 : 0).putLong(PREF_LOCK_STATE_AT, now)
                     .putInt(PREF_UNLOCK_SKIP, locked ? 0 : sp.getInt(PREF_UNLOCK_SKIP, 0)).apply();
-            Log.i(TAG, "autoLock 车况判定 engine=" + engState + " locked=" + locked
+            SxLog.i(TAG, "autoLock 车况判定 engine=" + engState + " locked=" + locked
                     + " " + com.changan.carctrl.CarState.brief(car));
             if (engState == com.changan.carctrl.CarState.ENGINE_ON) {
                 sp.edit().putLong(PREF_AUTO_LOCK_SKIP, now).apply();
@@ -987,10 +986,10 @@ public final class NearUnlockService extends Service {
             }
             saveAutoLockState(now, ok ? "熄火未落锁，已自动网络上锁"
                     : ("自动上锁失败：" + raw.optString("msg", "车辆未响应")));
-            Log.i(TAG, "auto lock " + (ok ? "ok" : "failed") + " (" + reason + ")");
+            SxLog.i(TAG, "auto lock " + (ok ? "ok" : "failed") + " (" + reason + ")");
         } catch (Throwable t) {
             saveAutoLockState(now, "自动上锁异常：" + t);
-            Log.w(TAG, "maybeAutoLock failed", t);
+            SxLog.w(TAG, "maybeAutoLock failed", t);
         }
     }
 
@@ -1054,7 +1053,7 @@ public final class NearUnlockService extends Service {
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         super.onTaskRemoved(rootIntent);
-        Log.i(TAG, "onTaskRemoved（最近任务划掉）：应用直连模式不自启恢复");
+        SxLog.i(TAG, "onTaskRemoved（最近任务划掉）：应用直连模式不自启恢复");
     }
 
     @Override

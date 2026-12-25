@@ -1,11 +1,12 @@
 package com.changan.carctrl.ui
 
+import com.changan.carctrl.SxLog
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -114,11 +115,11 @@ object SxUpdater {
                     pageUrl = j.optString("pageUrl", "https://github.com/$OWNER/$REPO/releases")
                 )
                 okCount++
-                Log.i(TAG, "check ok src=$u vc=$vc name=${info.versionName} size=${info.sizeBytes}")
+                SxLog.i(TAG, "check ok src=$u vc=$vc name=${info.versionName} size=${info.sizeBytes}")
                 if (best == null || info.versionCode > best!!.versionCode) best = info
             } catch (e: Exception) {
                 lastErr = e.message ?: e.javaClass.simpleName
-                Log.w(TAG, "check fail src=$u : $lastErr")
+                SxLog.w(TAG, "check fail src=$u : $lastErr")
             }
         }
         if (okCount == 0) return Result(false, null, lastErr)
@@ -132,7 +133,7 @@ object SxUpdater {
         val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
         val out = File(dir, "app.apk")
         if (out.exists() && out.length() > 0 && (info.sha256.isEmpty() || sha256(out) == info.sha256)) {
-            Log.i(TAG, "download reuse cache ${out.length()}")
+            SxLog.i(TAG, "download reuse cache ${out.length()}")
             onProgress(100)
             return out
         }
@@ -149,14 +150,14 @@ object SxUpdater {
                 break
             } catch (e: Exception) {
                 lastErr = e
-                Log.w(TAG, "download fail src=$u : ${e.message ?: e.javaClass.simpleName}")
+                SxLog.w(TAG, "download fail src=$u : ${e.message ?: e.javaClass.simpleName}")
                 if (out.exists()) out.delete()
             }
         }
         if (lastErr != null) throw lastErr
         if (out.length() <= 0) throw IllegalStateException("下载内容为空")
         if (info.sizeBytes > 0 && out.length() != info.sizeBytes) {
-            Log.w(TAG, "size mismatch got=${out.length()} want=${info.sizeBytes}")
+            SxLog.w(TAG, "size mismatch got=${out.length()} want=${info.sizeBytes}")
         }
         if (info.sha256.isNotEmpty()) {
             val got = sha256(out)
@@ -165,7 +166,7 @@ object SxUpdater {
                 throw IllegalStateException("校验不通过（sha256 不一致）")
             }
         }
-        Log.i(TAG, "download ok size=${out.length()} sha256=${info.sha256.ifEmpty { "skip" }}")
+        SxLog.i(TAG, "download ok size=${out.length()} sha256=${info.sha256.ifEmpty { "skip" }}")
         onProgress(100)
         return out
     }
@@ -204,7 +205,7 @@ object SxUpdater {
     /** 拉起系统安装器；未授予「安装未知应用」时先跳到授权页 */
     fun install(ctx: Context, apk: File) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ctx.packageManager.canRequestPackageInstalls()) {
-            Log.i(TAG, "install need permission")
+            SxLog.i(TAG, "install need permission")
             runCatching {
                 ctx.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
@@ -220,7 +221,7 @@ object SxUpdater {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         ctx.startActivity(i)
-        Log.i(TAG, "install launch ${apk.absolutePath}")
+        SxLog.i(TAG, "install launch ${apk.absolutePath}")
     }
 
     fun markChecked(ctx: Context, code: Int) {

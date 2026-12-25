@@ -1,5 +1,7 @@
 package com.changan.carctrl.ble.v2;
 
+import com.changan.carctrl.SxLog;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -11,7 +13,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.util.Log;
 
 
 /**
@@ -139,7 +140,7 @@ public class V2PresenceService extends Service implements V2GattLink.Listener {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             nm.notify(0x2A11, notification(text));
-        } catch (Throwable t) { Log.w(TAG, "notify failed", t); }
+        } catch (Throwable t) { SxLog.w(TAG, "notify failed", t); }
     }
 
     private Notification notification(String text) {

@@ -6,7 +6,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.util.Log;
 
 import org.json.JSONObject;
 
@@ -28,7 +27,7 @@ public final class PowerOpt {
                     .getSystemService(Context.POWER_SERVICE);
             return pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
         } catch (Throwable t) {
-            Log.w(TAG, "ignored check failed", t);
+            SxLog.w(TAG, "ignored check failed", t);
             return false;
         }
     }
@@ -59,7 +58,7 @@ public final class PowerOpt {
             ctx.startActivity(it);
             return true;
         } catch (Throwable t) {
-            Log.w(TAG, "requestIgnore failed", t);
+            SxLog.w(TAG, "requestIgnore failed", t);
             // 兜底：打开应用详情页，用户手动设置
             try {
                 Intent it = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)

@@ -4,7 +4,6 @@ import com.changan.carctrl.SxLog;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
 
 import org.json.JSONObject;
 
@@ -141,7 +140,7 @@ public class OpenApi {
         String auth = "VCS-HMAC-SHA256 Signature=" + hmacHex(sk, signed);
 
         String url = host() + path + (qs.length() > 0 ? ("?" + qs) : "");
-        Log.i(TAG, method + " " + url);
+        SxLog.i(TAG, method + " " + url);
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         conn.setRequestMethod(method);
         conn.setConnectTimeout(timeoutMs);
@@ -169,7 +168,7 @@ public class OpenApi {
             br.close();
         }
         String resp = sb.toString();
-        Log.i(TAG, "http=" + code + " resp=" + (resp.length() > 500 ? resp.substring(0, 500) : resp));
+        SxLog.i(TAG, "http=" + code + " resp=" + (resp.length() > 500 ? resp.substring(0, 500) : resp));
         if (code == 401 || code == 403) {
             sp.edit().putString("qr_token", "").apply();
             throw new AuthExpired("扫码授权已失效（http=" + code + "），请重新扫码登录");

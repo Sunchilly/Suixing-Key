@@ -1,11 +1,12 @@
 package com.changan.carctrl.gl
 
+import com.changan.carctrl.SxLog
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.util.Log
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -133,7 +134,7 @@ class SxGlView(
         renderThread = Thread({
             modelPath?.let { path ->
                 val err = nativeLoadModel(path)
-                if (err != null) Log.e("sxgl", "模型加载失败：$err ($path)") else Log.i("sxgl", "模型已载入：$path")
+                if (err != null) SxLog.e("sxgl", "模型加载失败：$err ($path)") else SxLog.i("sxgl", "模型已载入：$path")
             }
             if (openMask >= 0) nativeSetOpen(openMask)
             if (mirrorFolded) nativeSetMirrorFold(true)

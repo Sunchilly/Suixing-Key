@@ -7,7 +7,6 @@ import com.changan.carctrl.ui.feature.trace.*
 import com.changan.carctrl.ui.feature.maint.*
 import com.changan.carctrl.ui.feature.mine.*
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box

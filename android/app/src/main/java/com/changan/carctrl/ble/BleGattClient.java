@@ -88,7 +88,7 @@ public final class BleGattClient {
 
     public BleGattClient(Context context, LogSink sink, String targetMac) {
         this.ctx = context.getApplicationContext();
-        this.sink = sink == null ? s -> Log.i(TAG, s) : sink;
+        this.sink = sink == null ? s -> SxLog.i(TAG, s) : sink;
         this.targetMac = (targetMac == null || targetMac.isEmpty()) ? null : targetMac.toUpperCase(Locale.ROOT);
     }
 
@@ -523,7 +523,7 @@ public final class BleGattClient {
 
     private void log(String s) {
         sink.log(s);
-        Log.i(TAG, s);
+        SxLog.i(TAG, s);
     }
 
     static String hex(byte[] b) {

@@ -1,9 +1,9 @@
 package com.changan.carctrl.ble;
 
+import com.changan.carctrl.SxLog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.util.Log;
 
 import com.changan.carctrl.BleBridge;
 import com.changan.carctrl.key.DigitalKeyMaterial;
@@ -31,22 +31,22 @@ public class SettingProbeReceiver extends BroadcastReceiver {
         boolean debug = app.getSharedPreferences("carctrl", Context.MODE_PRIVATE)
                 .getBoolean("debug_mode", false);
         if (!debug) {
-            Log.i(TAG, "调试模式未开启，忽略探测指令");
+            SxLog.i(TAG, "调试模式未开启，忽略探测指令");
             return;
         }
-        Log.i(TAG, "收到探测指令，转入后台执行");
+        SxLog.i(TAG, "收到探测指令，转入后台执行");
         com.changan.carctrl.SxTask.run("setting-probe", new Runnable() {
             @Override
             public void run() {
                 try {
                     DigitalKeyMaterial m = new DigitalKeyRepository(app).get();
                     if (m == null) {
-                        Log.w(TAG, "本机没有钥匙材料，探测取消");
+                        SxLog.w(TAG, "本机没有钥匙材料，探测取消");
                         return;
                     }
                     BleBridge.sharedEngine(app).probeSettingVariants(m);
                 } catch (Throwable t) {
-                    Log.w(TAG, "探测异常: " + t);
+                    SxLog.w(TAG, "探测异常: " + t);
                 }
             }
         });

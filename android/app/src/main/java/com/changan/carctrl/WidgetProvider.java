@@ -96,7 +96,7 @@ public class WidgetProvider extends AppWidgetProvider {
             }
             mgr.updateAppWidget(widgetId, v);
         } catch (Exception e) {
-            android.util.Log.e("CarWidget", "render big failed", e);
+            SxLog.e("CarWidget", "render big failed", e);
         }
     }
 }

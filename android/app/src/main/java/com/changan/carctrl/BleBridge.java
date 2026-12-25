@@ -336,7 +336,7 @@ public final class BleBridge {
             try {
                 preLinked = eng.preconnectNoKey(12000L);
             } catch (Throwable t) {
-                android.util.Log.w("BleBridge", "预连接车机异常 " + t);
+                SxLog.w("BleBridge", "预连接车机异常 " + t);
             }
             JSONObject r;
             try {
@@ -355,7 +355,7 @@ public final class BleBridge {
                         try {
                             linkAuth = eng.authOnExistingLink(nm, 20000L);
                         } catch (Throwable t) {
-                            android.util.Log.w("BleBridge", "下载后链路认证异常 " + t);
+                            SxLog.w("BleBridge", "下载后链路认证异常 " + t);
                         }
                     }
                     String msg = "已自动下载并安装数字钥匙";
@@ -720,13 +720,13 @@ public final class BleBridge {
                                 for (int i = 0; i < macs.length(); i++) {
                                     String mac = macs.optString(i, "").trim().toUpperCase(java.util.Locale.ROOT);
                                     if (BleScanner.isValidMac(mac) && BleScanner.bindMac(app, mac)) {
-                                        android.util.Log.i("BleBridge", "云端候选车机地址已登记，待 9000 认证：" + mac);
+                                        SxLog.i("BleBridge", "云端候选车机地址已登记，待 9000 认证：" + SxLog.mac(mac));
                                         break;
                                     }
                                 }
                             }
                         } catch (Throwable ignore) {
-                            android.util.Log.i("BleBridge", "云端 MAC 探测跳过：" + ignore);
+                            SxLog.i("BleBridge", "云端 MAC 探测跳过：" + ignore);
                         }
                     }
                     BleEngine e = engine(app);
@@ -823,7 +823,7 @@ public final class BleBridge {
         org.json.JSONArray arr = new org.json.JSONArray();
         try {
             java.util.List<BleScanner.Hit> hits = BleScanner.discoverVehicles(context, 4000L,
-                    s -> android.util.Log.i("BleBridge", s));
+                    s -> SxLog.i("BleBridge", s));
             java.util.List<BleScanner.Hit> ranked = BleScanner.rankVehicles(context, hits);
             java.util.Set<String> connectable = new java.util.HashSet<>();
             for (BleScanner.Hit h : ranked) connectable.add(h.address.toUpperCase(java.util.Locale.ROOT));

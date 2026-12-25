@@ -110,7 +110,7 @@ public final class CloudKeyProvisioner {
     }
 
     private void say(String s) {
-        Log.i(TAG, s);
+        SxLog.i(TAG, s);
         if (listener != null) listener.log(s);
     }
 
@@ -294,7 +294,7 @@ public final class CloudKeyProvisioner {
         try {
             return new JSONObject(jsonStr);
         } catch (Throwable t) {
-            Log.w(TAG, "extractJson failed: " + t + " json=" + jsonStr.substring(0, Math.min(300, jsonStr.length())));
+            SxLog.w(TAG, "extractJson failed: " + t + " json=" + jsonStr.substring(0, Math.min(300, jsonStr.length())));
             return null;
         }
     }

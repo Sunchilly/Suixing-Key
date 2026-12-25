@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.util.Log;
 
-import com.changan.carctrl.R;
 import com.changan.dkey.handlers.CYWALLController;
 import com.changan.dkey.tools.impl.SecureStorageImpl;
 

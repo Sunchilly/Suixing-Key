@@ -141,7 +141,7 @@ public final class BleScanner {
         try {
             ctx.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().remove(K_SAVED_MAC).remove(K_SAVED_MACS).apply();
-            Log.i(TAG, "已清除记住的车辆 MAC");
+            SxLog.i(TAG, "已清除记住的车辆 MAC");
         } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
     }
 
@@ -193,11 +193,11 @@ public final class BleScanner {
                     if (!seen.add(up)) continue;
                     pairedCount++;
                     out.add(makeHistoryHit(up, name, "系统配对表"));
-                    Log.i(TAG, "系统蓝牙已配对候选 " + mask(up) + (name == null ? "" : " (" + name + ")"));
+                    SxLog.i(TAG, "系统蓝牙已配对候选 " + mask(up) + (name == null ? "" : " (" + name + ")"));
                 } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
             }
         } catch (Throwable t) {
-            Log.i(TAG, "读取系统已配对蓝牙设备失败 " + t);
+            SxLog.i(TAG, "读取系统已配对蓝牙设备失败 " + t);
         }
 
         // 通道 2：shell dumpsys
@@ -226,7 +226,7 @@ public final class BleScanner {
                 if (!seen.isEmpty()) break;
             }
         }
-        Log.i(TAG, "系统车机历史兜底：配对表=" + pairedCount + " dumpsys=" + shellBytes
+        SxLog.i(TAG, "系统车机历史兜底：配对表=" + pairedCount + " dumpsys=" + shellBytes
                 + "B binder=" + binderBytes + "B 候选=" + out.size());
         lastSystemCandidates = out;
         lastSystemCandidatesAt = System.currentTimeMillis();
@@ -261,7 +261,7 @@ public final class BleScanner {
                 if (!isVehicleOui(up) || !seen.add(up)) continue;
                 out.add(makeHistoryHit(up, null, source));
                 added++;
-                Log.i(TAG, "系统蓝牙历史连接候选 " + mask(up) + " [" + source + "]");
+                SxLog.i(TAG, "系统蓝牙历史连接候选 " + mask(up) + " [" + source + "]");
             }
         }
         return added;
@@ -279,13 +279,13 @@ public final class BleScanner {
             try { p.waitFor(2000L, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
             try { p.destroy(); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
             if (out == null || out.length() < 200) {
-                Log.i(TAG, "dumpsys 通道无有效输出 " + cmd[1] + " len=" + (out == null ? 0 : out.length())
+                SxLog.i(TAG, "dumpsys 通道无有效输出 " + cmd[1] + " len=" + (out == null ? 0 : out.length())
                         + " err=" + (err == null ? "" : err.trim().replace("\n", " ").substring(0, Math.min(120, err.trim().length()))));
                 return null;
             }
             return out;
         } catch (Throwable t) {
-            Log.i(TAG, "dumpsys 执行异常 " + t);
+            SxLog.i(TAG, "dumpsys 执行异常 " + t);
             return null;
         }
     }
@@ -298,7 +298,7 @@ public final class BleScanner {
             Class<?> sm = Class.forName("android.os.ServiceManager");
             Object binder = sm.getMethod("getService", String.class).invoke(null, service);
             if (!(binder instanceof android.os.IBinder)) {
-                Log.i(TAG, "Binder.dump 服务不可用 " + service);
+                SxLog.i(TAG, "Binder.dump 服务不可用 " + service);
                 return null;
             }
             tmp = java.io.File.createTempFile("bt_hist_", ".txt", ctx.getApplicationContext().getCacheDir());
@@ -317,10 +317,10 @@ public final class BleScanner {
             }
             fis.close();
             String text = new String(bytes, 0, off, java.nio.charset.StandardCharsets.UTF_8);
-            Log.i(TAG, "Binder.dump(" + service + ") 读取 " + off + "B");
+            SxLog.i(TAG, "Binder.dump(" + service + ") 读取 " + off + "B");
             return text.length() >= 200 ? text : null;
         } catch (Throwable t) {
-            Log.i(TAG, "Binder.dump(" + service + ") 异常 " + t);
+            SxLog.i(TAG, "Binder.dump(" + service + ") 异常 " + t);
             return null;
         } finally {
             if (fos != null) try { fos.close(); } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
@@ -356,7 +356,7 @@ public final class BleScanner {
         collectMacs(node, "", found);
         for (String mac : found) {
             // 只导入候选（prefer candidate pool），正式绑定仍由 BleEngine 认证成功后执行
-            Log.i(TAG, "云端车辆档案发现候选 MAC " + mask(mac));
+            SxLog.i(TAG, "云端车辆档案发现候选 MAC " + mask(mac));
         }
         return found;
     }
@@ -964,7 +964,7 @@ public final class BleScanner {
         if (ctx == null || addr == null || addr.isEmpty()) return;
         String up = addr.trim().toUpperCase(Locale.ROOT);
         if (!isValidMac(up)) {
-            Log.i(TAG, "忽略格式非法的 MAC " + addr);
+            SxLog.w(TAG, "忽略格式非法的 MAC " + SxLog.mac(addr));
             return;
         }
         try {
@@ -982,7 +982,7 @@ public final class BleScanner {
                 n++;
             }
             sp.edit().putString(K_SAVED_MAC, up).putString(K_SAVED_MACS, sb.toString()).apply();
-            Log.i(TAG, "已记住车辆 MAC " + mask(up));
+            SxLog.i(TAG, "已记住车辆 MAC " + mask(up));
         } catch (Throwable ignored) { SxLog.quiet("BleScanner", ignored); }
     }
 
@@ -1092,7 +1092,7 @@ public final class BleScanner {
     }
 
     private static void log(LogSink sink, String s) {
-        Log.i(TAG, s);
+        SxLog.i(TAG, s);
         if (sink != null) sink.log(s);
     }
 }

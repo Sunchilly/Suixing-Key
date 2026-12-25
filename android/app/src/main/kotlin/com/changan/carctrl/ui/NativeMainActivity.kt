@@ -1,5 +1,6 @@
 package com.changan.carctrl.ui
 
+import com.changan.carctrl.SxLog
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent

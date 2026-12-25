@@ -6,8 +6,6 @@ import android.bluetooth.le.ScanResult;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
-import android.util.Log;
 
 import java.util.List;
 
@@ -24,7 +22,7 @@ public final class BleScanReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         // 系统级静默扫描已停用（回退应用直连模式）：不再响应 PendingIntent 扫描广播
-        Log.i(TAG, "BleScanReceiver 已停用（应用直连模式），忽略广播");
+        SxLog.i(TAG, "BleScanReceiver 已停用（应用直连模式），忽略广播");
     }
 
     // 以下为旧版实现保留注释：v4.9.3 之前由系统 PendingIntent 扫描命中后唤醒服务，现已停用。
@@ -41,7 +39,7 @@ public final class BleScanReceiver extends BroadcastReceiver {
                     Object v = ex.get(k);
                     kb.append(k).append(':').append(v == null ? "null" : v.getClass().getSimpleName()).append(' ');
                 }
-                Log.i(TAG, "onReceive extras=" + kb);
+                SxLog.i(TAG, "onReceive extras=" + kb);
             }
         } catch (Throwable ignored) { SxLog.quiet("BleScanReceiver", ignored); }
         String mac = intent.getStringExtra(BleBackgroundScan.EXTRA_MAC);
@@ -75,7 +73,7 @@ public final class BleScanReceiver extends BroadcastReceiver {
                 ctx.getSharedPreferences(BleScanner.PREFS, Context.MODE_PRIVATE)
                         .edit().putString(BleScanner.K_SAVED_MAC, mac.toUpperCase(java.util.Locale.ROOT)).apply();
             } catch (Throwable ignored) { SxLog.quiet("BleScanReceiver", ignored); }
-            Log.i(TAG, "系统静默扫描发现车辆 " + mac + " RSSI=" + rssi);
+            SxLog.w(TAG, "系统静默扫描发现车辆 " + SxLog.mac(mac) + " RSSI=" + rssi);
         }
         // 两个开关都关时不要唤醒服务（尊重用户"后台完全停止"的要求）
         android.content.SharedPreferences sp = ctx.getSharedPreferences("dk_vkey", Context.MODE_PRIVATE);
@@ -99,7 +97,7 @@ public final class BleScanReceiver extends BroadcastReceiver {
             // Android 12+ 后台拉起前台服务可能被系统拒绝：失败即走兜底链（系统托管 GATT + 精确闹钟 + 通知）
             if (!NearUnlockService.start(ctx)) NearUnlockService.wakeFallback(ctx);
         } catch (Throwable t) {
-            Log.w(TAG, "唤醒近车服务失败 " + t);
+            SxLog.w(TAG, "唤醒近车服务失败 " + t);
             NearUnlockService.wakeFallback(ctx);
         }
     }

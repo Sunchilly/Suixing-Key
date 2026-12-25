@@ -118,7 +118,7 @@ public final class CyWallCloud {
             ConnectionInfoObject conn = tls.tlsConnect(host, 443, 15000);
             fd = conn == null ? -1 : conn.getSocketDescriptor();
             if (fd < 0) {
-                Log.w(TAG, "tlsConnect 失败 " + host);
+                SxLog.w(TAG, "tlsConnect 失败 " + host);
                 return null;
             }
             byte[] data = body.getBytes(StandardCharsets.UTF_8);
@@ -152,10 +152,10 @@ public final class CyWallCloud {
                 sleep(120);
             }
             JSONObject json = extractJson(resp.toString());
-            Log.i(TAG, method + " => " + (json == null ? resp.toString() : json.toString()));
+            SxLog.d(TAG, method + " => " + (json == null ? resp.toString() : json.toString()));
             return json;
         } catch (Throwable t) {
-            Log.w(TAG, method + " 失败", t);
+            SxLog.w(TAG, method + " 失败", t);
             return null;
         } finally {
             if (fd >= 0) {
@@ -282,18 +282,18 @@ public final class CyWallCloud {
                 String cert2 = r4.optString("cert");
                 String sn = sni(cert2);
                 if (kcom.isEmpty() || krindex < 0 || sn.length() != 32) {
-                    log("材料不完整 krindex=" + krindex + " sn=" + sn);
+                    log("材料不完整 krindex=" + krindex + " sn=" + SxLog.sn(sn));
                     continue;
                 }
                 repo.importKey(chanyk1(wrapkey, privkey, kcom, krindex, discval, sn, userHash, cywallid, cert2), "cywall:" + cywallid);
                 done.put(new JSONObject().put("krIndex", krindex).put("sn", sn));
-                log("认领成功 krIndex=" + krindex + " sn=" + sn);
+                log("认领成功 krIndex=" + krindex + " sn=" + SxLog.sn(sn));
             }
             out.put("ok", done.length() > 0).put("keys", done);
             if (done.length() == 0) out.put("error", "下载到条目但材料不完整");
             return out;
         } catch (Throwable t) {
-            Log.w(TAG, "provision 异常", t);
+            SxLog.w(TAG, "provision 异常", t);
             try { return out.put("ok", false).put("error", String.valueOf(t)); } catch (Exception ignore) { return out; }
         }
     }
@@ -308,7 +308,7 @@ public final class CyWallCloud {
                 plain.getBytes(StandardCharsets.UTF_8), android.util.Base64.NO_WRAP);
     }
 
-    private static void log(String s) { Log.i(TAG, s); }
+    private static void log(String s) { SxLog.d(TAG, s); }
 
     private static void sleep(long ms) {
         try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
