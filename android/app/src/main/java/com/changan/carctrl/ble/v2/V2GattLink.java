@@ -20,7 +20,6 @@ import android.util.Log;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.UUID;
 
 /**

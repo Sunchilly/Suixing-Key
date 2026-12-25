@@ -5,7 +5,6 @@ import com.changan.carctrl.SxLog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.provider.Settings;
 import android.util.Log;
 
 import org.json.JSONArray;
