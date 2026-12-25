@@ -113,6 +113,8 @@ object CarApi {
 
     suspend fun tokenInfo(ctx: Context): JSONObject = call(ctx, "oaTokenInfo")
 
+    suspend fun repairUid(ctx: Context): JSONObject = call(ctx, "oaRepairUid")
+
     suspend fun logout(ctx: Context): JSONObject = call(ctx, "logout")
 }
 

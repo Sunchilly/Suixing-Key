@@ -38,4 +38,21 @@ class MineViewModel : ViewModel() {
             _state.value = MineUiState(info = i, app = a)
         }
     }
+
+    /**
+     * 账号 id 可能没跟着登录一起下发（登录响应里没有这个字段时就是空的）。
+     * 补一次：从云端车辆列表里取用户标识写回本地，再刷新界面，避免我的页一直显示占位符。
+     */
+    fun ensureUid(ctx: Context) {
+        val cur = _state.value.info
+        if (cur != null && cur.optString("uid").isNotEmpty()) return
+        val app = ctx.applicationContext
+        viewModelScope.launch {
+            val i = CarApi.tokenInfo(app)
+            if (i.optString("uid").isEmpty() && i.optBoolean("hasToken", false)) {
+                CarApi.repairUid(app)
+            }
+            _state.value = MineUiState(info = CarApi.tokenInfo(app), app = CarApi.appInfo(app))
+        }
+    }
 }

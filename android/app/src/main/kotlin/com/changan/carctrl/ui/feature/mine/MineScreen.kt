@@ -78,7 +78,7 @@ fun MinePage(onOpenLogin: () -> Unit) {
     var paint by remember { mutableStateOf(SxPrefs.paint(ctx)) }
     var pickingPaint by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { vm.start(ctx) }
+    LaunchedEffect(Unit) { vm.start(ctx); vm.ensureUid(ctx) }
 
     val logged = info?.optBoolean("hasToken", false) == true
 
@@ -94,7 +94,7 @@ fun MinePage(onOpenLogin: () -> Unit) {
                         color = if (logged) SxTokens.ok else SxTokens.statusAccent
                     )
                     Text(
-                        if (logged) "uid：" + jstr(info, "uid").ifEmpty { "—" }
+                        if (logged) { val u = jstr(info, "uid"); val p = jstr(info, "phone"); when { u.isNotEmpty() -> "uid：" + u; p.isNotEmpty() -> "账号：" + p; else -> "账号已登录 · 云端未下发 ID" } }
                         else "登录后可读取车况、控车与钥匙",
                         fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

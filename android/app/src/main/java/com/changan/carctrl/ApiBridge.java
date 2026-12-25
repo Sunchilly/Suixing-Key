@@ -389,11 +389,29 @@ public class ApiBridge {
                 // 登录态以账号态凭证为准；开放平台凭证只作为历史兼容字段回带
                 String qt = sp.getString("qr_token", ""), qs = sp.getString("qr_secret", "");
                 String at = sp.getString("token", "");
+                // 账号 id 可能落在三处：短信登录/车辆列表写 userId、钥匙通道写 wyl_uid、扫码登录写 qr_uid
+                String uid = sp.getString("userId", "");
+                if (uid.isEmpty()) uid = sp.getString("wyl_uid", "");
+                if (uid.isEmpty()) uid = sp.getString("qr_uid", "");
+                if (uid.isEmpty()) uid = sp.getString("car_belong", "");
+                Log.i(TAG, "tokenInfo uidLen=" + uid.length());
+                String ph = sp.getString("phone", "");
+                if (ph.length() >= 7) ph = ph.substring(0, 3) + "****" + ph.substring(ph.length() - 4);
                 return new JSONObject().put("hasToken", !at.isEmpty() || !qt.isEmpty())
                         .put("hasAccount", !at.isEmpty()).put("hasQr", !qt.isEmpty())
                         .put("hasSecret", !qs.isEmpty())
-                        .put("uid", sp.getString("userId", sp.getString("qr_uid", "")))
+                        .put("uid", uid).put("phone", ph)
                         .put("expiresAt", sp.getLong("expiresAt", sp.getLong("qr_expiresAt", 0L))).toString();
+            }
+            case "oaRepairUid": {
+                // 账号 id 可能没随登录一起下发：从车辆列表补一次，拿到就落到本地
+                String got = sp.getString("userId", "");
+                if (got.isEmpty()) {
+                    try { cars(); } catch (Throwable e) { SxLog.quiet("ApiBridge", e); }
+                    got = sp.getString("userId", "");
+                }
+                Log.i(TAG, "repairUid uidLen=" + got.length());
+                return new JSONObject().put("ok", !got.isEmpty()).put("uidLen", got.length()).toString();
             }
             case "dkDump": {
                 JSONObject o = new JSONObject();
@@ -714,7 +732,6 @@ public class ApiBridge {
 
     private JSONObject cars() throws Exception {
         JSONObject r = request(withToken(BASE + "/app2/api/user/cars?type=0&token=TOKEN"), "GET", null);
-
         JSONArray arr = r.optJSONArray("data");
         if (arr != null && arr.length() > 0) {
             // 昵称来自云端车辆列表，每位用户不同；多车时优先匹配当前 carId，避免取错昵称
@@ -728,8 +745,12 @@ public class ApiBridge {
                 if (!cid.isEmpty() && cid.equals(id)) { c = o; break; }
             }
             String nick = firstNonEmpty(c, "carName", "nickName", "nickname", "vehicleName");
-            String uid = c.optString("userId", c.optString("user_id", ""));
-            if (uid.isEmpty()) uid = r.optString("userId", "");
+            String uid = firstNonEmpty(c, "userId", "user_id", "ownerId", "memberId", "memberUserId", "uid");
+            if (uid.isEmpty()) uid = firstNonEmpty(r, "userId", "user_id", "ownerId", "memberId", "uid");
+            if (uid.isEmpty()) {
+                String bg = firstNonEmpty(c, "belong");
+                if (bg.length() >= 6 && bg.matches("[0-9]+")) uid = bg;
+            }
             if (!uid.isEmpty()) sp.edit().putString("userId", uid).apply();
             SharedPreferences.Editor ed = sp.edit()
                 .putString("carId", cid.isEmpty() ? c.optString("carId", c.optString("id", "")) : cid);
