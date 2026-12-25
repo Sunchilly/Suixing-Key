@@ -14,9 +14,10 @@
 - 更新清单四源取最新：新增 `ghproxy.net` 转发的 `github.com/.../blob/main/update/update.json?raw=true` 作为首选源（走网页路由回源，发版后立刻可读），保留 jsDelivr、镜像 raw、直连 raw；四个源全部取回后取 `versionCode` 最大的一份，避免 jsDelivr 12 小时缓存导致新版本查不到
 - 安装包下载带镜像重试：Release 资产直连超时时，自动改走 `ghproxy.net` 前缀重试同一地址（实测手机侧直连 `github.com` 会超时，镜像可正常拉完 44 MB）
 - README 目录表把 `dist/` 的「交付 APK 归档」从叉号改为「本地」，并新增 `.github/workflows/` 一行；构建章节补三件事：资源准备、签名口令外置、云端发布
-- 产物：`dist/随行-UNI-V-v5.2.7.apk`（arm64-v8a），GitHub Release 资产 `Suixing-UNI-V-v5.2.7.apk`
-- 真机已验证（192.168.1.13:39513）：四源检查全部返回 153、弹窗显示版本对比与更新说明、「下载并安装」走镜像把 44 MB 拉完、sha256 校验通过与系统安装器拉起
-- 已知边界：GitHub Actions 首次构建需要下载 NDK/CMake（约 2 GB），冷缓存耗时偏长；`ghproxy.net` 属于第三方加速节点，若其失效则回退到 jsDelivr 与直连 raw，检查与下载都会自动降级而不是报错
+- 产物：`dist/随行-UNI-V-v5.2.7.apk`（46,238,952 字节，arm64-v8a），GitHub Release 资产 `Suixing-UNI-V-v5.2.7.apk`，SHA-256 `72658c48…d78edd11e8e7d`
+- 云端流水线实测：`Android Release` run 全绿（装 SDK 组件 → 还原签名 → 资源准备 → 编译 → 建 Release → 回填清单 → 清理），Release 资产 46,238,952 字节，`apksigner` 核对签名证书仍是 `CN=CarCtrl`（指纹 `7195ceb2…` 与本机一致，可覆盖升级）
+- 真机已验证（192.168.1.13:39513）：152 上「检查更新」读到 153 → 弹窗版本对比与更新说明 → 点「下载并安装」跳「安装未知应用」授权 → 允许后从镜像拉完 46 MB → `download ok size=46238952 sha256=72658c48…` 校验通过 → 系统安装器覆盖安装 → 应用内版本变 **5.2.7（153）**，登录态与车辆数据原样保留
+- 已知边界：GitHub Actions 首次构建要下载 NDK/CMake（约 2 GB），冷缓存耗时偏长；`ghproxy.net` 属于第三方加速节点，若其失效则回退到 jsDelivr 与直连 raw，检查与下载都会自动降级而不是报错
 
 ## v5.2.6（versionCode 152，应用内更新 + 更新源上线）
 - 应用内更新（检查 → 下载 → 校验 → 安装）：新增 `ui/SxUpdater.kt`，读取仓库 `update/update.json` 比对 `versionCode`，命中新版本后按 `apkUrl` 下载到 `cacheDir/updates/app.apk`，校验 `sizeBytes` 与 `sha256` 再经 `FileProvider` 交系统安装器；下载带进度条与失败提示，已缓存的包直接复用不重复下载
