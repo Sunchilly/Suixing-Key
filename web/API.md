@@ -13,7 +13,7 @@
 | 应用网关 | `https://incallapi.changan.com.cn` | 请求参数带 `token=<access_token>`，公共头 `vcs-app-id` 等 | 登录、车况、控车、体检、轨迹、相册 |
 | 车主服务网关 | `https://ostsp.changan.com.cn` | 请求头 `sign/nonce/timestamp/appid`（SHA-256 签名） | 蓝牙钥匙授权表、车主钥匙、V2 控车备用通道 |
 | 维保微应用 | `https://m.iov.changan.com.cn` | 请求头 `X-VCS-User-Token` | 智能维保（下次保养 / 历史记录） |
-| 数字钥匙下载 | `https://dck3.iov.changan.com.cn` | mTLS 双向证书 + 车辆钥匙会话（Keystore 保存的密钥材料） | V2 钥匙签发与下载（`CyWallProbeService`，独立进程） |
+| 数字钥匙下载 | `https://dck3.iov.changan.com.cn` | mTLS 双向证书 + 车辆钥匙会话（Keystore 保存的密钥材料） | V2 钥匙签发与下载（独立进程的钥匙探针） |
 
 ---
 

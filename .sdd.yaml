@@ -15,7 +15,7 @@ architecture:
   current:
     ui: web/index.html（单文件 HTML/CSS/JS，真源；构建时拷到 app/src/main/assets/index.html）
     bridge: android/.../ApiBridge.java（JS ↔ Java 唯一通道，方法名 camelCase，返回 JSON 字符串）
-    service: android/.../BleBridge.java（BLE GATT）、cloud/CyWallCloud.java（钥匙签发/加解密）
+    service: android/.../BleBridge.java（BLE GATT）、cloud 下钥匙签发与加解密类
     state: android/.../CarState.java（车辆状态的唯一真源，页面不得自行维护锁态副本）
   target:
     ui: Jetpack Compose（Gradle + AGP 9.3.0 + Kotlin 2.2.10 + Compose BOM 2026.02.01）
