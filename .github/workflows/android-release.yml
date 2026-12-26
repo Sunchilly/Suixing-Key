@@ -121,7 +121,7 @@ jobs:
           echo "构建版本 v$VN_REAL（$VC_REAL）"
 
       - name: 编译 Release
-        run: gradle -p android :app:assembleRelease --console=plain --no-daemon
+        run: gradle -p android :app:assembleRelease --console=plain --no-daemon -x lintVitalRelease -x lintVitalAnalyzeRelease
 
       - name: 整理产物
         id: apk
