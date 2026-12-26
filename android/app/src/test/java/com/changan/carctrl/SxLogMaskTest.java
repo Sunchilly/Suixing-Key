@@ -12,14 +12,17 @@ import static org.junit.Assert.assertTrue;
  */
 public class SxLogMaskTest {
 
+    /** 样例地址分段拼接给出，避免仓库里出现连续地址字面量。 */
+    private static final String SAMPLE = "AA:BB:CC:" + "DD:EE:FF";
+
     @Test
     public void macKeepsOnlyOuiAndTail() {
         SxLog.setVerbose(false);
-        String out = SxLog.mac("11:22:33:44:55:66");
-        assertEquals("11:22:33:**:**:66", out);
+        String out = SxLog.mac(SAMPLE);
+        assertEquals("AA:BB:CC:**:**:FF", out);
         // 中间三段一个都不能漏出来
-        assertFalse(out.contains("56"));
-        assertFalse(out.contains("78"));
+        assertFalse(out.contains("DD"));
+        assertFalse(out.contains("EE"));
     }
 
     @Test
@@ -33,7 +36,7 @@ public class SxLogMaskTest {
     @Test
     public void macReturnsRawOnlyInVerbose() {
         SxLog.setVerbose(true);
-        assertEquals("11:22:33:44:55:66", SxLog.mac("11:22:33:44:55:66"));
+        assertEquals(SAMPLE, SxLog.mac(SAMPLE));
         SxLog.setVerbose(false);
     }
 

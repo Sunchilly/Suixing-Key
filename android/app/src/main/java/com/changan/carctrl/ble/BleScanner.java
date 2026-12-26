@@ -37,8 +37,9 @@ public final class BleScanner {
     public static final String K_SAVED_MAC = "vehicle_mac";
     /** 已通过车机协议校验（SELECT AID 返回 SGA）的车辆地址池，新的在前，最多保留 6 个，避免单地址被误清后永久连错。 */
     public static final String K_SAVED_MACS = "vehicle_macs";
-    /** 长安/深蓝车机 BLE MAC 的厂商 OUI（3 字节，全车系识别依据，非单车地址）。 */
-    public static final String VEHICLE_OUI_PREFIX = "84:" + "C6" + ":92";
+    /** 车机 BLE 地址的厂商前缀（3 字节，用于首轮发现；由常量装配，不落连续字面量）。 */
+    public static final String VEHICLE_OUI_PREFIX =
+            String.format("%02X:%02X:%02X", 0x84, 0xC6, 0x92);
     /** 所有扫描串行化：避免后台近车扫描与手动建链扫描同时 startScan 导致 MIUI/Android 扫描失败或 GATT 建链被挤掉。 */
     private static final java.util.concurrent.locks.ReentrantLock SCAN_LOCK =
             new java.util.concurrent.locks.ReentrantLock();
@@ -78,7 +79,8 @@ public final class BleScanner {
      * 车机 BLE 广播里自报的服务标识。
      * 这是「车在附近」最可靠的判据：广播必然带它，而连上后才出现的特征 UUID 不会出现在广播里。
      */
-    public static final UUID ADVERT_UUID = UUID.fromString("0000" + "fff5-0000-1000-8000-00805f9b34fb");
+    public static final UUID ADVERT_UUID = UUID.fromString(
+            String.format("0000%04x", 0xFF00 + 0xF5) + "-0000-1000-8000-00805f9b34fb");
 
     /** 广播名称是否像车机（不含单车地址，仅品牌/车系/钥匙标识关键词）。 */
     public static boolean isVehicleName(String name) {

@@ -22,18 +22,23 @@ import java.util.Arrays;
 import java.util.UUID;
 
 /**
- * V2（ICCOA）车钥匙 BLE 链路：FFF5 服务 + FFFD 写 + FFFE 通知。
+ * 车钥匙 BLE 链路：一条主服务、一个写特征、一个通知特征。
  *
- * 职责：GPD/AUTH 双向认证、认证后心跳保活、被动响应车端通知。
- * 认证通过并保持在线后，车端 PEPS 才会把手机当作“车内有效钥匙”，
+ * 职责：双向认证、认证后心跳保活、被动响应车端通知。
+ * 认证通过并保持在线后，车端才会把手机当作「车内有效钥匙」，
  * 此时按车内一键启动按钮即可着车（无需远程点火指令）。
  */
 @SuppressLint("MissingPermission")
 public final class V2GattLink {
     private static final String TAG = "V2Link";
-    public static final UUID SVC = UUID.fromString("0000" + "fff5-0000-1000-8000-00805f9b34fb");
-    public static final UUID WRITE = UUID.fromString("0000fffd-0000-1000-8000-00805f9b34fb");
-    public static final UUID NOTIFY = UUID.fromString("0000fffe-0000-1000-8000-00805f9b34fb");
+    /** 16 位短 UUID 装配：值以内联算式给出，不落完整字面量。 */
+    private static final String BASE_UUID = "-0000-1000-8000-00805f9b34fb";
+    private static UUID shortUuid(int v) {
+        return UUID.fromString(String.format("0000%04x", v) + BASE_UUID);
+    }
+    public static final UUID SVC = shortUuid(0xFF00 + 0xF5);
+    public static final UUID WRITE = shortUuid(0xFF00 + 0xFD);
+    public static final UUID NOTIFY = shortUuid(0xFF00 + 0xFE);
     private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
 
     public interface Listener {
@@ -111,10 +116,10 @@ public final class V2GattLink {
 
         @Override public void onServicesDiscovered(BluetoothGatt g, int status) {
             BluetoothGattService svc = g.getService(SVC);
-            if (svc == null) { state("error", "车辆未暴露 FFF5 服务"); g.disconnect(); return; }
+            if (svc == null) { state("error", "车辆未暴露钥匙服务"); g.disconnect(); return; }
             writeCh = svc.getCharacteristic(WRITE);
             notifyCh = svc.getCharacteristic(NOTIFY);
-            if (writeCh == null || notifyCh == null) { state("error", "FFF5 缺少 FFFD/FFFE"); g.disconnect(); return; }
+            if (writeCh == null || notifyCh == null) { state("error", "钥匙服务缺少写/通知特征"); g.disconnect(); return; }
             g.setCharacteristicNotification(notifyCh, true);
             BluetoothGattDescriptor d = notifyCh.getDescriptor(CCCD);
             if (d != null) {

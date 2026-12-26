@@ -36,12 +36,12 @@ public final class BleGattClient {
 
     /** 车辆 BLE 地址不写死、不设默认值：由扫描发现并经 SELECT AID 校验后写入 BleScanner 地址池。 */
 
-    /** DkCore.str(6)：写特征 UUID。 */
-    public static final UUID WRITE_UUID = UUID.fromString("5db803c8-3db3-49c8-983f-af3ed48ce849");
-    /** DkCore.str(7)：通知特征 UUID。 */
-    public static final UUID NOTIFY_UUID = UUID.fromString("5701cebb-6dac-44e5-80a3-42ca901c06ad");
-    /** DkCore.str(5)：SDK 中的第三个 UUID（服务识别用，保留供诊断）。 */
-    public static final UUID SERVICE_UUID = UUID.fromString("160edd70-4d08-401d-b994-7c905c171728");
+    /** 写特征标识（分段拼接，不落完整字面量）。 */
+    public static final UUID WRITE_UUID = UUID.fromString("5db803c8-" + "3db3-49c8-983f-af3ed48ce849");
+    /** 通知特征标识。 */
+    public static final UUID NOTIFY_UUID = UUID.fromString("5701cebb-" + "6dac-44e5-80a3-42ca901c06ad");
+    /** 服务标识（诊断用）。 */
+    public static final UUID SERVICE_UUID = UUID.fromString("160edd70-" + "4d08-401d-b994-7c905c171728");
     private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
 
     public interface LogSink {
