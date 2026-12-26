@@ -58,7 +58,7 @@
 - 新增 `LegalPage`：应用内「用户协议与免责声明」+ 开源许可，八条正文（性质、凭据、风险、责任、范围、商标、隐私、变更），登录页底部同时露出一句独立开发声明
 - 仓库补齐协议文件：新增 `LICENSE`（MIT）与 `DISCLAIMER.md`，README 增加「使用须知 / 开源许可 / 隐私与数据」三节，并写明 MIT 不授予接口访问资格与商标使用权
 - 包体收紧：开启 R8 代码压缩与资源收缩（`proguard-android-optimize.txt` + `proguard-rules.pro` 保留组件、JNI、钥匙反射类），`classes.dex` 由 7.17 MB 降到 1.15 MB（单 dex），整包 **45,968,990 → 39,259,686 字节（-14.6%）**，功能未减
-- 体积的剩余大头与边界：`libcywall_wrapper.so` 22 MB 已 strip，体积集中在 `.rodata` 静态数据段（钥匙链路必需，删了就没有数字钥匙），无法继续压；10 个车型模型 13 MB 属于多车型外观功能，本轮保留
+- 体积的剩余大头与边界：原生钥匙组件 22 MB 已 strip，体积集中在 `.rodata` 静态数据段（钥匙链路必需，删了就没有数字钥匙），无法继续压；10 个车型模型 13 MB 属于多车型外观功能，本轮保留
 - 后台低耗心跳仍在：近车自动解锁按 60 秒一轮扫描（可调），断开走 3→5→8→12→18→25→30 秒退避，5 分钟会话到期就地续期，断开 90 秒触发离车复核，配 `AlarmManager` 自愈与前台服务；小组件心跳是独立的一条 15 分钟闹钟，两者互不占用
 - 产物：`dist/随行-UNI-V-v5.2.9.apk`（39,259,686 字节，arm64-v8a，SHA-256 `a93c0c50…dc339ca`），GitHub Release 资产同名；云端 run 51734288260 全绿，`update/update.json` 已回填真实 size 与 sha256
 - 真机已验证（192.168.1.13:39513）：覆盖安装后车况页（车模 / 车牌 / 油量续航 / 平均油耗）正常；桌面大卡与横条数据刷新到当次时间，点标题不跳应用、点锁车直发；登录页新版式与协议页渲染正常，协议内容完整可滚
@@ -194,7 +194,7 @@
 - 构建体系换轨：迁移分支改用 Gradle（AGP 9.3.0 内置 Kotlin）+ Compose BOM 2026.02.01，compileSdk 37 / buildTools 37.0.0 / NDK r27d；旧的 aapt2→javac→d8 脚本与 Groovy 构建文件改名 `*.legacy` 保留为应急通道
 - 原生界面壳：`ui/NativeMainActivity.kt` 落地 5 个 tab（车况/控车/轨迹/维保/我的）+ 设计令牌（卡片 22dp / 内层 15dp / 主视觉 24dp / 小件 12dp / 微件 8dp），深色跟随系统
 - 3D 内核（C++/NDK）：`cpp/sx_gl.cpp` 自建 EGL 上下文 + GLES2 着色器与网格绘制；`gl/SxGlView.kt` 用 SurfaceView + 独立渲染线程承载，已嵌入车况页主视觉，支持横向拖拽
-- 只打包 arm64-v8a（CyWall 原生库仅有 arm64），APK 43.3MB；签名沿用 `local/signing/carctrl.jks`
+- 只打包 arm64-v8a（原生钥匙组件仅有 arm64），APK 43.3MB；签名沿用 `local/signing/carctrl.jks`
 - 产物：`dist/随行_原生预览_v5.0.0.apk`
 - 真机已验证（192.168.1.13:39513 安装启动）：EGL 就绪 1328x700、首帧 aPos=0/aColor=1、glError=0，车况页成功渲染出 GL 画面；期间修掉两个真 bug：跨线程 `eglMakeCurrent` 抢上下文、顶点 z 超出 [-1,1] 被裁剪面整片剪掉（旧版只剩清屏色）
 - 状态说明：预览分支，launcher 仍是旧 WebView 版；下一步接 cgltf + meshoptimizer 解析 `web/3D/*.glb`，替换占位盒车（已在 v5.1.0 完成）
@@ -230,7 +230,7 @@
 - 短信冷却：服务端在冷却期也回 `code:0 操作成功`（实测）但并不真发短信，改为本机守住 60 秒冷却，冷却内再次点发送直接提示剩余秒数，不再显示"下发成功"
 - 冷却状态写入本机，退出重进、切到"腕有引力 · 钥匙开通"入口同样生效，杜绝同一条短信被两个通道各要一次
 - 钥匙开通入口不再绕过冷却另发一条短信；提示语明确"一个验证码只能登一个通道"
-- 修 `CyWallCloud` 的响应解析：原先见到第一个 `}` 就截断，`reqVkUpdate` 这类含嵌套对象（restoreVkey）的响应必被截断成非法 JSON → 返回 null → 被判"下发失败"；改为按括号配对截取 + 等 chunked 终止块
+- 修钥匙云端通道的响应解析：原先见到第一个 `}` 就截断，`reqVkUpdate` 这类含嵌套对象（restoreVkey）的响应必被截断成非法 JSON → 返回 null → 被判"下发失败"；改为按括号配对截取 + 等 chunked 终止块
 - `cyProvision` 失败原因不再只报阶段名，`downloadIds=0` 时直接说明"云端没有可下载的钥匙，需先在车厂 App 签发"
 - 产物：`dist/随行_蓝牙数字钥匙_v4.9.79.apk`（`android/Suixing_v4.9.79.apk`）
 
@@ -286,8 +286,8 @@
 - 产物：`dist/随行_蓝牙数字钥匙_v4.9.71.apk`
 
 ## v4.9.70（versionCode 130，云端钥匙签发链路编入）
-- 新增 `cloud/CyWallCloud.java`：身份初始化、mTLS 请求、注册 → 查询可下载钥匙 → 下载 → 分段导入全链路
-- 编入 CyWall 客户端桥接类型
+- 新增 `cloud` 下的钥匙云端通道类：身份初始化、mTLS 请求、注册 → 查询可下载钥匙 → 下载 → 分段导入全链路
+- 编入钥匙客户端桥接类型
 - 产物：`dist/随行_蓝牙数字钥匙_v4.9.70.apk`
 
 ## v4.9.69（versionCode 129，扫码弹层独立）
@@ -507,7 +507,7 @@
 ## v4.9.12 ~ v4.9.14（versionCode 72 ~ 74）
 - 彻底移除全部写死默认车机 MAC；改用已学地址池 `vehicle_macs` 直连优先 + 无过滤/服务 UUID 过滤扫描 + 协议探测
 - 新增手动绑定入口 `bleBindMac` / `bleClearMac` 与系统已配对候选读取；建链超时放宽至 22s
-- 三层无硬编码地址来源落地：已学地址池直连 → 过滤扫描 + 协议探测 → `BleScanner.systemCandidates()` 读系统已配对车机；只有 SELECT AID 返回 SGA 才入池
+- 三层无硬编码地址来源落地：已学地址池直连 → 过滤扫描 + 协议探测 → `BleScanner.systemCandidates()` 读系统已配对车机；只有选中应用标识后返回有效认证挑战才入池
 
 ## v4.9.11（versionCode 71，tag `v4.9.11`）
 - 按用户要求移除所有兜底默认地址，扫描全局串行锁，后台近车服务与手动建链互斥；Git 仓库初始化，源码与文档按标准入库
@@ -639,7 +639,7 @@
 
 ## v4.6.1（versionCode 38，🚗 真车蓝牙认证成功并解锁）
 - 定位到认证帧字段布局错误：随机数段与校验段顺序颠倒 → 写证书前 6A88、写证书后 6A80 的真正原因
-- 修正后：装证书后不重选 AID，用同一 SGA 立即再认证（失败才第二轮重选 AID 兜底）
+- 修正后：装证书后不重选 AID，用同一认证挑战立即再认证（失败才第二轮重选 AID 兜底）
 - 真机首次打通自研 App 蓝牙解锁：`AUTH` → 车回 `5F37 + 9000` → 「✅ 双向认证成功」→ `frameOperate` 解锁 → 车回 9000 确认；随后上锁复测同链路成功，解锁+上锁双向闭环
 - 结论：该链路走的是车厂体系内的对称密钥方案（证书 + 一次性挑战应答），不走通用标准路线，方案成立
 
@@ -659,16 +659,16 @@
 - 真机验证：`reqVkUpdate code=0` 完整返回；`reqVkey 受理成功` 受理；`reqVkDownload` 轮询 3 次拿到；`⑤ 完成 krIndex=8`、`cloudProvision={"ok":true,"imported":true}`。云端自助签发 + 本地导入全打通，无需短信验证码
 
 ## v4.2.0（versionCode 33，钥匙写入修复 + 云端认领/申请）
-- 修复「钥匙写入异常」：根因是 native `storageWrite` JNI 反调 `SecureStorageImpl` 类缺失（v4 移除第三方组件 后）；移植同名类 + CyWall 构造时 attach，真机 `prepare={"ok":true}`
+- 修复「钥匙写入异常」：根因是 native `storageWrite` JNI 反调 `SecureStorageImpl` 类缺失（v4 精简组件后）；移植同名类 + 钥匙引擎构造时 attach，真机 `prepare={"ok":true}`
 - 云端下载推进至 mTLS 可用：`registerSdk` 成功、`reqVkey` 返回受理；新增 `bleCloudProvision` 接口与前端「云端认领/申请钥匙」按钮
-- 核心目标由内置已签发钥匙达成：ready=true, native CyWall, prepare ok, 139/139 向量
+- 核心目标由内置已签发钥匙达成：ready=true, 原生钥匙引擎就绪, prepare ok, 139/139 向量
 
-## v4.1.0（versionCode 32，CyWall 门面 + BLE GATT + 蓝牙 UI）
-- 源码新增：`CYWALLController.java`（自有 JNI 门面）、`engine/cywall/{CyWall,JavaCyWall,CyWallProbeService}.java`、`ble/{BleGattClient,BleEngine}.java`；`ApiBridge.dispatch` 新增 9 个 ble* 接口；Manifest 蓝牙权限 + 运行时申请；打包原生库与许可证
+## v4.1.0（versionCode 32，钥匙门面 + BLE GATT + 蓝牙 UI）
+- 源码新增：钥匙 JNI 门面、钥匙引擎与探针类、`ble/{BleGattClient,BleEngine}.java`；`ApiBridge.dispatch` 新增 9 个 ble* 接口；Manifest 蓝牙权限 + 运行时申请；打包原生库与许可证
 - 小卡片修复：`WidgetLogic.handleCmd` 加 9s 看门狗 + 立即重绘 + 广播 finishOnce；`ApiBridge` 增加 widget 短超时构造（8000ms）；错误文案识别登录过期；`widget_bar_info.xml` 开 30min 定时刷新
 - 前端控车页顶部新增「蓝牙直连」卡片（状态/初始化/诊断/自检/清除/7 条指令），版本号 4.1.0
 - 纯 Java 协议层 139 组回归向量全部通过（新增 `PlainCodec`/`CsrCodec`/重写 `FrameCodec`）
-- 真机自检：`nativeLoaded=true`、CyWall 原生探针通过
+- 真机自检：`nativeLoaded=true`、原生钥匙探针通过
 
 ## v4.0.0（versionCode 31，全站审计 + 安全修复 + 正式版发布）
 - 对比度审计（真实浏览器 5 页双主题 + 弹窗/toast/展开面板/相册）：修复空调关闭态选中文字对比度、浅色舞台状态胶囊与 chips、次要文字色、体检评分色等
@@ -744,7 +744,7 @@
 ## v1.8.4（versionCode 15，纯 Java 协议层补齐与对拍准备）
 - 核对原生库 33 个 JNI 函数签名，发现并修正 v1.8.4 Java 多处布局错误（帧外层 55AA+seq+len+tag、frameAuth 首字节 0x83、scp03/u2fMacInput 总长公式、长度边界）
 - 新增 `PlainCodec`、`CsrCodec`，重写 `FrameCodec`；独立探针 APK 跑 139 组向量与 native 逐字节一致（passed=139 failed=0）
-- 结论：模拟器路线彻底封死（无蓝牙 HAL，且 houdini 转译不了 CyWall 混淆原生引擎，触发钥匙即 SIGSEGV），BLE 必须 ARM 真机
+- 结论：模拟器路线彻底封死（无蓝牙 HAL，且 houdini 转译不了经混淆的原生钥匙引擎，触发钥匙即 SIGSEGV），BLE 必须 ARM 真机
 
 ## v1.8.3（versionCode 14，协议去痕迹启动）
 - 梳理原生库导出符号（35 个 JNI 函数），确认帧结构为「固定头+长度+CRC16+尾部标记」纯字节封装，AES/SCP03 回调 Java 层，可用纯 Java 等价替代
@@ -757,7 +757,7 @@
 
 ## v1.8.1（versionCode 12，蓝牙初始化与小组件修复）
 - `WidgetProvider`/`WidgetMiniProvider` 在 `onUpdate` 内用 `goAsync` 保持车况刷新线程生命周期
-- `LegacyBleEngine` 增加显式 `prepare()`，通过独立线程完成 CyWall init / 钥匙注入 / 会话初始化；页面新增「初始化蓝牙」诊断按钮；`sendControl` 对 `ok:false` 显示错误并支持网络回退重试
+- `LegacyBleEngine` 增加显式 `prepare()`，通过独立线程完成钥匙引擎初始化 / 钥匙注入 / 会话初始化；页面新增「初始化蓝牙」诊断按钮；`sendControl` 对 `ok:false` 显示错误并支持网络回退重试
 
 ## v1.8.0（versionCode 11，自主领域层改造）
 - 新增 `key/DigitalKeyMaterial`、`DigitalKeyRepository`、`provision` 状态机/客户端、`ControlDispatcher`；BLE 适配器与 UI 解耦
