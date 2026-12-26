@@ -63,7 +63,7 @@
 
         <service
             android:name=".engine.cywall.CyWallProbeService"
-            android:process=":cywallprobe"
+            android:process=":keyprobe"
             android:exported="false" />
 
         <service

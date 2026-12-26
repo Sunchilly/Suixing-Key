@@ -50,7 +50,7 @@ android {
         versionCode = 165
         versionName = "5.2.12"
 
-        // 只发 arm64：CyWall 原生库仅有 arm64 版本，混入其它 ABI 会装不上
+        // 只发 arm64：钥匙原生库仅有 arm64 版本，混入其它 ABI 会装不上
         ndk { abiFilters += listOf("arm64-v8a") }
 
         externalNativeBuild {
@@ -101,7 +101,7 @@ android {
     }
 
     packaging {
-        // CyWall 原生库需要解压到 lib 目录加载，等价于旧版 manifest 的 extractNativeLibs=true
+        // 钥匙原生库需要解压到 lib 目录加载，等价于旧版 manifest 的 extractNativeLibs=true
         jniLibs.useLegacyPackaging = true
         resources.excludes += setOf("META-INF/*", "META-INF/**")
     }
